@@ -1,0 +1,102 @@
+﻿import type { Account } from '../types'
+
+// Business Esbjerg work schedule: hours per weekday (0 = Sunday, 6 = Saturday)
+const hoursPerWeekday = [0, 7.5, 7.5, 7.5, 7.5, 7, 0]
+
+// Sample public holidays and company days off until the API is ready
+export const publicHolidays = [
+    '2026-12-24', '2026-12-25', '2026-12-31',
+    '2027-01-01', '2027-03-25', '2027-03-26', '2027-03-29',
+    '2027-05-06', '2027-05-17',
+]
+
+// "2026-12-29" from a Date, using local time
+function toIsoDate(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${date.getFullYear()}-${month}-${day}`
+}
+
+export function calculateHolidayHours(fromDate: string, toDate: string, holidays = publicHolidays) {
+    const result = { days: 0, hours: 0 }
+    if (!fromDate || !toDate || toDate < fromDate) return result
+
+    const current = new Date(`${fromDate}T00:00:00`)
+    const end = new Date(`${toDate}T00:00:00`)
+
+    while (current <= end) {
+        const hours = hoursPerWeekday[current.getDay()]
+        const isHoliday = holidays.includes(toIsoDate(current))
+
+        if (hours > 0 && !isHoliday) {
+            result.days++
+            result.hours += hours
+        }
+        current.setDate(current.getDate() + 1)
+    }
+
+    return result
+}
+
+export type RuleCheck = { ok: boolean; text: string }
+
+function addMonths(date: Date, months: number): Date {
+    const copy = new Date(date)
+    copy.setMonth(copy.getMonth() + months)
+    return copy
+}
+
+export function checkRequest(
+    account: Account,
+    fromDate: string,
+    toDate: string,
+    days: number,
+    hours: number,
+    available: number,
+    today = new Date(),
+): RuleCheck[] {
+    const checks: RuleCheck[] = []
+    const from = new Date(`${fromDate}T00:00:00`)
+    const to = new Date(`${toDate}T00:00:00`)
+    today.setHours(0, 0, 0, 0)
+
+    // 1. The dates must make sense
+    if (from < today) {
+        checks.push({ ok: false, text: "You can't request days in the past" })
+    } else if (days === 0) {
+        checks.push({ ok: false, text: 'Pick at least one working day' })
+    } else {
+        checks.push({ ok: true, text: 'Weekends and public holidays are not counted' })
+    }
+
+    // 2. Notice: 3 months for main holiday (15+ days between May and September), otherwise 1 month
+    if (account === 'weeks_1_5') {
+        const isMainHoliday = days >= 15 && from.getMonth() >= 4 && to.getMonth() <= 8
+        const months = isMainHoliday ? 3 : 1
+        const noticeOk = from >= addMonths(today, months)
+        checks.push({
+            ok: noticeOk,
+            text: noticeOk
+                ? `${months}-month notice is met`
+                : `Needs ${months} month${months > 1 ? 's' : ''} notice`,
+        })
+    } else {
+        checks.push({ ok: true, text: 'The 6th week is placed at your request' })
+
+        // 3. The 6th week can't cross 30 April (a new holiday year starts 1 May)
+        const sameYear = from.getMonth() >= 4 ? from.getFullYear() : from.getFullYear() - 1
+        const lastDay = new Date(sameYear + 1, 3, 30)
+        if (to > lastDay) {
+            checks.push({ ok: false, text: "A 6th-week request can't cross 30 April. Split it in two" })
+        }
+    }
+
+    // 4. The balance must cover the request
+    const enough = available - hours >= 0
+    checks.push({
+        ok: enough,
+        text: enough ? 'Your balance covers the request' : `Not enough hours: ${(hours - available).toFixed(1)} h short`,
+    })
+
+    return checks
+}

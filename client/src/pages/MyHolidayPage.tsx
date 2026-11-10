@@ -4,6 +4,7 @@ import StatusBadge from '../components/StatusBadge'
 import type { HolidayRequest } from '../types'
 import { accountLabel, formatDateRange } from '../utils/format'
 import styles from '../styles/MyHolidayPage.module.css'
+import NewRequestPanel from '../components/NewRequestPanel'
 
 // Sample data until the API is ready
 const balance = {
@@ -19,10 +20,10 @@ const sampleRequests: HolidayRequest[] = [
 
 export default function MyHolidayPage() {
     const [requests, setRequests] = useState<HolidayRequest[]>(sampleRequests)
-
+    const [isPanelOpen, setIsPanelOpen] = useState(false)
     // Newest dates first
     const sorted = [...requests].sort((a, b) => b.fromDate.localeCompare(a.fromDate))
-
+    
     function cancelRequest(id: string) {
         if (!window.confirm('Cancel this holiday request?')) return
 
@@ -36,7 +37,9 @@ export default function MyHolidayPage() {
         <>
             <div className={styles.header}>
                 <h1>My holiday</h1>
-                <button type="button" className={styles.newButton}>+ New request</button>
+                <button type="button" className={styles.newButton} onClick={() => setIsPanelOpen(true)}>
+                    + New request
+                </button>
             </div>
 
             <div className={styles.cards}>
@@ -99,6 +102,16 @@ export default function MyHolidayPage() {
                     </div>
                 )}
             </section>
+            {isPanelOpen && (
+                <NewRequestPanel
+                    available={{ weeks_1_5: balance.weeks15Hours, week_6: balance.week6Hours }}
+                    onClose={() => setIsPanelOpen(false)}
+                    onSubmit={(request) => {
+                        setRequests((prev) => [...prev, request])
+                        setIsPanelOpen(false)
+                    }}
+                />
+            )}
         </>
     )
 }

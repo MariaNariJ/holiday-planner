@@ -1,0 +1,43 @@
+﻿.card {
+    flex: 1 1 280px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Coloured bottom bar, like the cards on the Business Esbjerg website */
+.weeks15 { border-bottom: 6px solid var(--navy); }
+.week6 { border-bottom: 6px solid var(--rust); }
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.title { margin: 0; font-size: 16px; font-weight: 600; font-family: inherit; color: var(--text); }
+
+.tag {
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 2px 10px;
+    background: var(--cream);
+    color: var(--muted);
+}
+
+.hours {
+    font-family: 'Barlow Semi Condensed', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.15;
+}
+.weeks15 .hours { color: var(--navy); }
+.week6 .hours { color: var(--rust); }
+
+.note { font-size: 14px; color: var(--muted); }

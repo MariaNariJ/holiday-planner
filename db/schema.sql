@@ -19,7 +19,7 @@ CREATE TABLE holiday_requests (
                                   to_date      date NOT NULL,
                                   hours        numeric(6,2) NOT NULL CHECK (hours > 0),
                                   status       text NOT NULL DEFAULT 'pending'
-                                      CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
+                                      CHECK (status IN ('pending', 'approved', 'denied', 'cancelled')),
                                   comment      text,
                                   decided_by   uuid REFERENCES users(id),
                                   decided_at   timestamptz,

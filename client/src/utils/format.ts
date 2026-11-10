@@ -1,0 +1,17 @@
+﻿import type { Account } from '../types'
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+})
+
+// "29 Dec 2026" or "29–30 Dec 2026"
+export function formatDateRange(from: string, to: string): string {
+    return dateFormat.formatRange(new Date(from), new Date(to))
+}
+
+export const accountLabel: Record<Account, string> = {
+    weeks_1_5: 'Weeks 1–5',
+    week_6: '6th holiday week',
+}

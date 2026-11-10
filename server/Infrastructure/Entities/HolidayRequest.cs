@@ -24,7 +24,7 @@ public class HolidayRequest
     public decimal Hours { get; set; }
 
     [Column("status"), NotNull]
-    public string Status { get; set; } = "pending";       // pending, approved, rejected, cancelled
+    public string Status { get; set; } = "pending";       // pending, approved, denied, cancelled
 
     [Column("comment")]
     public string? Comment { get; set; }

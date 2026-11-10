@@ -4,12 +4,13 @@
     container_name: holiday-db
     environment:
       POSTGRES_USER: holiday
-      POSTGRES_PASSWORD: holiday_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: holiday
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d
 
 volumes:
   pgdata:

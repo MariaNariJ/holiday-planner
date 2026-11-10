@@ -1,4 +1,5 @@
-﻿using LinqToDB;
+﻿using Infrastructure.Entities;
+using LinqToDB;
 using LinqToDB.Data;
 
 namespace Infrastructure;
@@ -6,6 +7,7 @@ namespace Infrastructure;
 public class AppDataConnection(DataOptions<AppDataConnection> options)
     : DataConnection(options.Options)
 {
-    // Tables will be added here later, e.g.:
-    // public ITable<Employee> Employees => this.GetTable<Employee>();
+    public ITable<User> Users => this.GetTable<User>();
+    public ITable<HolidayRequest> HolidayRequests => this.GetTable<HolidayRequest>();
+    public ITable<PublicHoliday> PublicHolidays => this.GetTable<PublicHoliday>();
 }

@@ -1,6 +1,8 @@
 ﻿import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styles from '../styles/LoginPage.module.css'
+import { api } from '../api/client'
+import { ContentType } from '../api/api'
 
 export default function LoginPage() {
     const navigate = useNavigate()
@@ -9,7 +11,8 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    function handleSubmit(event: FormEvent) {
+
+    async function handleSubmit(event: FormEvent) {
         event.preventDefault()
         setError(null)
 
@@ -18,9 +21,31 @@ export default function LoginPage() {
             return
         }
 
-        // TODO: call POST /api/auth/login when the backend is ready
-        navigate('/my-holiday')
+        try {
+            const response = await api.request<{
+                token: string
+                user: {
+                    id: string
+                    email: string
+                    fullName: string
+                    role: string
+                }
+            }>({
+                path: '/api/auth/login',
+                method: 'POST',
+                body: { email: email.trim(), password },
+                type: ContentType.Json,
+                format: 'json'
+            })
+
+            sessionStorage.setItem('token', response.data.token)
+
+            navigate('/my-holiday')
+        } catch {
+            setError('Invalid email or password.')
+        }
     }
+
 
     return (
         <div className={styles.page}>

@@ -48,7 +48,15 @@ public class HolidayRequestsController(AppDataConnection db) : ControllerBase
         if (days == 0)
             return BadRequest("The period contains no working days.");
 
-        // TODO: Validate notice period, 6th week deadline and balance.
+        // TODO: Replace with the real balance when "See my holiday balance" is built.
+        var available = input.Account == HolidayRules.Week6 ? 37m : 185m;
+
+        var errors = HolidayRules.Validate(
+            input.Account, input.FromDate, input.ToDate,
+            days, hours, available, DateOnly.FromDateTime(DateTime.Today));
+
+        if (errors.Count > 0)
+            return BadRequest(new { errors });
 
         var request = new HolidayRequest
         {

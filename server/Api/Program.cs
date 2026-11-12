@@ -62,7 +62,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUi();  // /swagger
 }
 
-app.UseHttpsRedirection();
+// Only redirect to https outside development. Locally the Vite proxy talks to the API over http.
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();

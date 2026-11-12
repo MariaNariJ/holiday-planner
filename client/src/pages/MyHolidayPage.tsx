@@ -1,36 +1,48 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import BalanceCard from '../components/BalanceCard'
 import StatusBadge from '../components/StatusBadge'
+import NewRequestPanel from '../components/NewRequestPanel'
 import type { HolidayRequest } from '../types'
 import { accountLabel, formatDateRange } from '../utils/format'
+import { api, toHolidayRequest } from '../api/client'
 import styles from '../styles/MyHolidayPage.module.css'
-import NewRequestPanel from '../components/NewRequestPanel'
 
-// Sample data until the API is ready
+// TODO: Replace with the real balance when "See my holiday balance" is built.
 const balance = {
     weeks15Hours: 38.3,
     week6Hours: 14.5,
 }
 
-const sampleRequests: HolidayRequest[] = [
-    { id: '1', account: 'weeks_1_5', fromDate: '2026-12-29', toDate: '2026-12-30', hours: 15, status: 'pending' },
-    { id: '2', account: 'week_6', fromDate: '2027-04-12', toDate: '2027-04-13', hours: 15, status: 'approved' },
-    { id: '3', account: 'weeks_1_5', fromDate: '2026-10-02', toDate: '2026-10-02', hours: 7, status: 'approved' },
-]
-
 export default function MyHolidayPage() {
-    const [requests, setRequests] = useState<HolidayRequest[]>(sampleRequests)
+    const [requests, setRequests] = useState<HolidayRequest[]>([])
+    const [isLoading, setIsLoading] = useState(true)
+    const [error, setError] = useState<string | null>(null)
     const [isPanelOpen, setIsPanelOpen] = useState(false)
+
     // Newest dates first
     const sorted = [...requests].sort((a, b) => b.fromDate.localeCompare(a.fromDate))
-    
-    function cancelRequest(id: string) {
+
+    // Load my requests from the API when the page opens.
+    useEffect(() => {
+        api.api
+            .holidayRequestsGetMine()
+            .then((res) => setRequests(res.data.map(toHolidayRequest)))
+            .catch(() => setError('Could not load your requests. Try again later.'))
+            .finally(() => setIsLoading(false))
+    }, [])
+
+    async function cancelRequest(id: string) {
         if (!window.confirm('Cancel this holiday request?')) return
 
-        // TODO: call the API when it is ready
-        setRequests((prev) =>
-            prev.map((r) => (r.id === id ? { ...r, status: 'cancelled' } : r)),
-        )
+        try {
+            await api.api.holidayRequestsCancel(id)
+            // Only update the list after the server has accepted the cancel.
+            setRequests((prev) =>
+                prev.map((r) => (r.id === id ? { ...r, status: 'cancelled' } : r)),
+            )
+        } catch {
+            window.alert('Could not cancel the request. It may already have been handled by accounting.')
+        }
     }
 
     return (
@@ -62,7 +74,11 @@ export default function MyHolidayPage() {
             <section className={styles.section}>
                 <h2>My requests</h2>
 
-                {sorted.length === 0 ? (
+                {isLoading ? (
+                    <p className={styles.empty}>Loading…</p>
+                ) : error ? (
+                    <p className={styles.empty} role="alert">{error}</p>
+                ) : sorted.length === 0 ? (
                     <p className={styles.empty}>You haven't requested any holiday yet.</p>
                 ) : (
                     <div className={styles.tableWrap}>
@@ -102,11 +118,13 @@ export default function MyHolidayPage() {
                     </div>
                 )}
             </section>
+
             {isPanelOpen && (
                 <NewRequestPanel
                     available={{ weeks_1_5: balance.weeks15Hours, week_6: balance.week6Hours }}
                     onClose={() => setIsPanelOpen(false)}
                     onSubmit={(request) => {
+                        // TODO: Send to the API (issue "Connect new request panel to the API").
                         setRequests((prev) => [...prev, request])
                         setIsPanelOpen(false)
                     }}

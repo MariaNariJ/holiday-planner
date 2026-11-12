@@ -13,6 +13,8 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddLinqToDBContext<AppDataConnection>((_, options) =>
     options.UsePostgreSQL(connectionString));
 
+builder.Services.AddHttpClient<NagerDateClient>();
+
 // NSwag: generates the OpenAPI document from our controllers
 builder.Services.AddOpenApiDocument(config =>
 {
@@ -33,3 +35,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

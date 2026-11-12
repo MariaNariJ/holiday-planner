@@ -124,7 +124,6 @@ export default function MyHolidayPage() {
                     available={{ weeks_1_5: balance.weeks15Hours, week_6: balance.week6Hours }}
                     onClose={() => setIsPanelOpen(false)}
                     onSubmit={(request) => {
-                        // TODO: Send to the API (issue "Connect new request panel to the API").
                         setRequests((prev) => [...prev, request])
                         setIsPanelOpen(false)
                     }}

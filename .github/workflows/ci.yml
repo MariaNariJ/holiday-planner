@@ -14,6 +14,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet test HolidayPlanner.slnx
+        env:
+          Jwt__Key: "CI-only-test-jwt-key-32-characters-long-12345"
 
   client:
     runs-on: ubuntu-latest

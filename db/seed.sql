@@ -1,8 +1,8 @@
 ﻿-- Test users (fixed ids so the code can use them until auth is ready)
 INSERT INTO users (id, email, password_hash, full_name, role, employment_start)
-VALUES ('11111111-1111-1111-1111-111111111111', 'employee@test.dk', 'not-set', 'Emma Employee', 'employee',
+VALUES ('11111111-1111-1111-1111-111111111111', 'employee@test.dk', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Emma Employee', 'employee',
         '2024-01-01'),
-       ('22222222-2222-2222-2222-222222222222', 'accounting@test.dk', 'not-set', 'Anders Accounting', 'accounting',
+       ('22222222-2222-2222-2222-222222222222', 'accounting@test.dk', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Anders Accounting', 'accounting',
         '2020-01-01');
 
 -- Test requests for the employee

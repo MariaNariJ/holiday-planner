@@ -75,4 +75,27 @@ public class HolidayRequestsController(AppDataConnection db) : ControllerBase
         var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status);
         return Created($"api/holiday-requests/{request.Id}", dto);
     }
+    
+    [HttpPost("{id:guid}/cancel")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Cancel(Guid id)
+    {
+        // Only find the request if it belongs to the current user.
+        var request = await db.HolidayRequests
+            .FirstOrDefaultAsync(r => r.Id == id && r.UserId == CurrentUserId);
+
+        if (request is null)
+            return NotFound();
+
+        // Approved or denied requests are already decided by accounting.
+        if (request.Status != "pending")
+            return BadRequest("Only pending requests can be cancelled.");
+
+        request.Status = "cancelled";
+        await db.UpdateAsync(request);
+
+        return NoContent();
+    }
 }

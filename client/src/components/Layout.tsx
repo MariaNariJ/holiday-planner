@@ -1,6 +1,18 @@
-﻿import { NavLink, Outlet } from 'react-router-dom'
+﻿import { isAuthenticated } from '../utils/auth'
+import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 
 export default function Layout() {
+    const navigate = useNavigate()
+    
+    if (!isAuthenticated()) {
+        return <Navigate to="/login" replace />
+    }
+
+    function handleLogout() {
+        sessionStorage.removeItem('token')
+        navigate('/login', { replace: true })
+    }
+
     return (
         <>
             <header className="topbar">
@@ -8,7 +20,9 @@ export default function Layout() {
                 <nav aria-label="Main menu">
                     <NavLink to="/my-holiday">My holiday</NavLink>
                     <NavLink to="/requests">Requests</NavLink>
-                    <NavLink to="/login">Sign out</NavLink>
+                    <button type="button" onClick={handleLogout}>
+                        Sign out
+                    </button>
                 </nav>
             </header>
 

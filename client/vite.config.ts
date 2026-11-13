@@ -8,7 +8,7 @@ export default defineConfig({
     proxy: {
       // Forward all /api calls to the .NET API during development
       '/api': {
-        target: 'https://localhost:7228',
+        target: 'http://localhost:5228',
         changeOrigin: true,
         secure: false,
       },

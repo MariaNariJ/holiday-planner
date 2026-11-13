@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import type { Account, HolidayRequest } from '../types'
 import { calculateHolidayHours, checkRequest } from '../utils/holiday'
+import { api, toHolidayRequest } from '../api/client'
 import styles from '../styles/NewRequestPanel.module.css'
 
 type Props = {
@@ -11,11 +12,26 @@ type Props = {
 
 type DisplayCheck = { state: 'ok' | 'bad' | 'todo'; text: string }
 
+// Turns an error from the API into readable messages.
+// Our rules send { errors: [...] }, ASP.NET validation sends { errors: { Field: [...] } }.
+function readServerErrors(error: unknown): string[] {
+    const body = (error as { error?: unknown })?.error
+    if (typeof body === 'string') return [body]
+
+    const errors = (body as { errors?: unknown })?.errors
+    if (Array.isArray(errors)) return errors as string[]
+    if (errors && typeof errors === 'object') return Object.values(errors).flat() as string[]
+
+    return ['Could not send the request. Try again later.']
+}
+
 export default function NewRequestPanel({ available, onClose, onSubmit }: Props) {
     const [account, setAccount] = useState<Account>('weeks_1_5')
     const [fromDate, setFromDate] = useState('')
     const [toDate, setToDate] = useState('')
     const [comment, setComment] = useState('')
+    const [isSending, setIsSending] = useState(false)
+    const [serverErrors, setServerErrors] = useState<string[]>([])
 
     const hasDates = fromDate !== '' && toDate !== ''
     const { days, hours } = calculateHolidayHours(fromDate, toDate)
@@ -49,19 +65,28 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         return () => window.removeEventListener('keydown', handleKey)
     }, [onClose])
 
-    function handleSubmit(event: FormEvent) {
+    async function handleSubmit(event: FormEvent) {
         event.preventDefault()
-        if (!isValid) return
+        if (!isValid || isSending) return
 
-        // TODO: send to the API when it is ready
-        onSubmit({
-            id: crypto.randomUUID(),
-            account,
-            fromDate,
-            toDate,
-            hours,
-            status: 'pending',
-        })
+        setIsSending(true)
+        setServerErrors([])
+
+        try {
+            const res = await api.api.holidayRequestsCreate({
+                account,
+                fromDate,
+                toDate,
+                comment: comment.trim() || undefined,
+            })
+            // The server decides id, hours and status, so we use its answer.
+            onSubmit(toHolidayRequest(res.data))
+        } catch (error) {
+            // The server has the final say on the rules, so show its reasons.
+            setServerErrors(readServerErrors(error))
+        } finally {
+            setIsSending(false)
+        }
     }
 
     return (
@@ -155,12 +180,19 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                 </div>
 
                 <div className={styles.bottomStack}>
+                    {serverErrors.length > 0 && (
+                        <div role="alert">
+                            {serverErrors.map((message) => (
+                                <p key={message} className={styles.blocked}>{message}</p>
+                            ))}
+                        </div>
+                    )}
                     {hasDates && !isValid && (
                         <p className={styles.blocked}>Fix the red items above to send.</p>
                     )}
                     <div className={styles.bottom}>
-                        <button type="submit" className={styles.submit} disabled={!isValid}>
-                            Send request
+                        <button type="submit" className={styles.submit} disabled={!isValid || isSending}>
+                            {isSending ? 'Sending…' : 'Send request'}
                         </button>
                         <button type="button" className={styles.cancel} onClick={onClose}>Cancel</button>
                     </div>

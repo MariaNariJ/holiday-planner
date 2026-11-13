@@ -13,6 +13,8 @@ public class ApiFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17").Build();
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
+    
+    public string ConnectionString => _db.GetConnectionString();
 
     public async Task InitializeAsync()
     {

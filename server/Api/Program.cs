@@ -79,6 +79,14 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDataConnection>();
+    var passwordService = scope.ServiceProvider.GetRequiredService<PasswordService>();
+
+    await AdminSeeder.SeedAsync(db, passwordService, app.Configuration);
+}
+
 app.Run();
 
 public partial class Program { }

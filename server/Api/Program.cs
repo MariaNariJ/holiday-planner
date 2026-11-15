@@ -56,11 +56,8 @@ builder.Services.AddOpenApiDocument(config =>
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseOpenApi();    // /swagger/v1/swagger.json
-    app.UseSwaggerUi();  // /swagger
-}
+app.UseOpenApi();
+app.UseSwaggerUi();
 
 // Only redirect to https outside development. Locally the Vite proxy talks to the API over http.
 if (!app.Environment.IsDevelopment())

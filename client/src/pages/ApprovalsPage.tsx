@@ -15,6 +15,8 @@ export default function ApprovalsPage() {
     const [error, setError] = useState<string | null>(null)
     // Id of the request being approved or denied right now, so its buttons are disabled.
     const [busyId, setBusyId] = useState<string | null>(null)
+    // The tab the rows on screen belong to; changes only when its data has arrived
+    const [shownTab, setShownTab] = useState<Tab>('pending')
 
     // Load the requests for the chosen tab every time the tab changes.
     useEffect(() => {
@@ -25,10 +27,17 @@ export default function ApprovalsPage() {
         api.api
             .approvalsGet({ status: tab })
             .then((res) => {
-                if (!ignore) setRequests(res.data.map(toApproval))
+                if (ignore) return
+                // Both updates happen in the same render, so rows and headers swap together
+                setRequests(res.data.map(toApproval))
+                setShownTab(tab)
             })
             .catch(() => {
-                if (!ignore) setError('Could not load requests. Try again later.')
+                if (ignore) return
+                // Clear old rows so we don't show the other tab's data under an error
+                setRequests([])
+                setShownTab(tab)
+                setError('Could not load requests. Try again later.')
             })
             .finally(() => {
                 if (!ignore) setIsLoading(false)
@@ -63,7 +72,7 @@ export default function ApprovalsPage() {
 
     // Pending: oldest first, so the longest-waiting requests are on top.
     // Handled: keep the server's order.
-    const sorted = tab === 'pending'
+    const sorted = shownTab === 'pending'
         ? [...requests].sort((a, b) => a.fromDate.localeCompare(b.fromDate))
         : requests
 
@@ -71,6 +80,7 @@ export default function ApprovalsPage() {
         <>
             <h1 className={styles.title}>Absence requests</h1>
 
+            {/* Tab buttons use tab, so the underline moves at once when clicked */}
             <div className={styles.tabs} role="tablist" aria-label="Request status">
                 <button
                     type="button"
@@ -97,14 +107,15 @@ export default function ApprovalsPage() {
                 <p className={styles.error} role="alert">{error}</p>
             )}
 
-            <section className={styles.section} role="tabpanel">
-                {isLoading ? (
+            {/* Faded while the next tab loads, instead of being replaced by "Loading…" */}
+            <section className={`${styles.section} ${isLoading ? styles.loading : ''}`} role="tabpanel" aria-busy={isLoading}>
+                {isLoading && requests.length === 0 ? (
                     <p className={styles.empty}>Loading…</p>
                 ) : error && requests.length === 0 ? (
                     <p className={styles.empty} role="alert">{error}</p>
                 ) : sorted.length === 0 ? (
                     <p className={styles.empty}>
-                        {tab === 'pending' ? 'No requests are waiting for approval.' : 'No requests have been handled yet.'}
+                        {shownTab === 'pending' ? 'No requests are waiting for approval.' : 'No requests have been handled yet.'}
                     </p>
                 ) : (
                     <div className={styles.tableWrap}>
@@ -115,7 +126,7 @@ export default function ApprovalsPage() {
                                 <th scope="col">Dates</th>
                                 <th scope="col">Type</th>
                                 <th scope="col">Hours</th>
-                                <th scope="col">{tab === 'pending' ? 'Decision' : 'Status'}</th>
+                                <th scope="col">{shownTab === 'pending' ? 'Decision' : 'Status'}</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -129,12 +140,12 @@ export default function ApprovalsPage() {
                                     <td>{accountLabel[r.account]}</td>
                                     <td>{r.hours.toFixed(1)} h</td>
                                     <td>
-                                        {tab === 'pending' ? (
+                                        {shownTab === 'pending' ? (
                                             <div className={styles.actions}>
                                                 <button
                                                     type="button"
                                                     className={styles.approve}
-                                                    disabled={busyId === r.id}
+                                                    disabled={busyId === r.id || isLoading}
                                                     onClick={() => decide(r, 'approve')}
                                                 >
                                                     Approve
@@ -142,7 +153,7 @@ export default function ApprovalsPage() {
                                                 <button
                                                     type="button"
                                                     className={styles.deny}
-                                                    disabled={busyId === r.id}
+                                                    disabled={busyId === r.id || isLoading}
                                                     onClick={() => decide(r, 'deny')}
                                                 >
                                                     Deny

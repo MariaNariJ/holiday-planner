@@ -120,3 +120,8 @@
     background: #fbe6e6;
     color: #9b1c1c;
 }
+/* Old rows stay visible but faded while the other tab loads */
+.loading {
+    opacity: 0.5;
+    transition: opacity 0.15s;
+}

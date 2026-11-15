@@ -3,17 +3,20 @@ using Infrastructure;
 using LinqToDB;
 using LinqToDB.Async;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Api.Controllers;
 
 // Accounting endpoints
-// TODO: Add [Authorize(Roles = "accounting")] when login is wired in (#5).
 [ApiController]
+[Authorize(Roles = "accounting")]
 [Route("api/approvals")]
 public class ApprovalsController(AppDataConnection db) : ControllerBase
 {
-    // TODO: Temporary until auth is ready. Replace with the logged-in user's id (Anders Accounting from seed.sql).
-    private static readonly Guid CurrentAccountingUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private Guid CurrentAccountingUserId =>
+        Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                   ?? throw new UnauthorizedAccessException("User ID missing from JWT."));
 
     // GET api/approvals?status=pending   (default)
     // GET api/approvals?status=handled   (approved and denied)

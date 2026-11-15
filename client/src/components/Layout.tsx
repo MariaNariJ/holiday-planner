@@ -1,8 +1,9 @@
-﻿import { isAuthenticated } from '../utils/auth'
+﻿import { isAuthenticated, getUserRole } from '../utils/auth'
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 
 export default function Layout() {
     const navigate = useNavigate()
+    const isAccounting = getUserRole() === 'accounting'
     
     if (!isAuthenticated()) {
         return <Navigate to="/login" replace />
@@ -19,7 +20,7 @@ export default function Layout() {
                 <span className="brand">Business Esbjerg</span>
                 <nav aria-label="Main menu">
                     <NavLink to="/my-holiday">My holiday</NavLink>
-                    <NavLink to="/requests">Requests</NavLink>
+                    {isAccounting && <NavLink to="/requests">Requests</NavLink>}s
                     <button type="button" onClick={handleLogout}>
                         Sign out
                     </button>

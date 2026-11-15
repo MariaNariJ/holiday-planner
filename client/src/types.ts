@@ -9,3 +9,14 @@ export type HolidayRequest = {
     hours: number
     status: RequestStatus
 }
+// A holiday request as accounting sees it, with the employee's name.
+export type Approval = {
+    id: string
+    employeeName: string
+    account: Account
+    fromDate: string
+    toDate: string
+    hours: number
+    status: RequestStatus
+    comment: string | null
+}

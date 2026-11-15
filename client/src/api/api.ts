@@ -10,6 +10,36 @@
  * ---------------------------------------------------------------
  */
 
+export interface ApprovalDto {
+  /** @format guid */
+  id?: string;
+  employeeName?: string;
+  account?: string;
+  /** @format date */
+  fromDate?: string;
+  /** @format date */
+  toDate?: string;
+  /** @format decimal */
+  hours?: number;
+  status?: string;
+  comment?: string | null;
+}
+
+export interface ProblemDetails {
+  type?: string | null;
+  title?: string | null;
+  /** @format int32 */
+  status?: number | null;
+  detail?: string | null;
+  instance?: string | null;
+  [key: string]: any;
+}
+
+export interface LoginRequest {
+  email?: string;
+  password?: string;
+}
+
 export interface HolidayRequestDto {
   /**
    * @format guid
@@ -26,16 +56,6 @@ export interface HolidayRequestDto {
   hours: number;
   /** @minLength 1 */
   status: string;
-}
-
-export interface ProblemDetails {
-  type?: string | null;
-  title?: string | null;
-  /** @format int32 */
-  status?: number | null;
-  detail?: string | null;
-  instance?: string | null;
-  [key: string]: any;
 }
 
 export interface CreateHolidayRequestDto {
@@ -332,6 +352,86 @@ export class Api<
   SecurityDataType extends unknown,
 > extends HttpClient<SecurityDataType> {
   api = {
+    /**
+     * No description
+     *
+     * @tags Approvals
+     * @name ApprovalsGet
+     * @request GET:/api/approvals
+     */
+    approvalsGet: (
+      query?: {
+        /** @default "pending" */
+        status?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ApprovalDto[], ProblemDetails>({
+        path: `/api/approvals`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Approvals
+     * @name ApprovalsApprove
+     * @request POST:/api/approvals/{id}/approve
+     */
+    approvalsApprove: (id: string, params: RequestParams = {}) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/approvals/${id}/approve`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Approvals
+     * @name ApprovalsDeny
+     * @request POST:/api/approvals/{id}/deny
+     */
+    approvalsDeny: (id: string, params: RequestParams = {}) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/approvals/${id}/deny`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Auth
+     * @name AuthLogin
+     * @request POST:/api/auth/login
+     */
+    authLogin: (data: LoginRequest, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/auth/login`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Auth
+     * @name AuthGetCurrentUser
+     * @request GET:/api/auth/me
+     */
+    authGetCurrentUser: (params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/auth/me`,
+        method: "GET",
+        ...params,
+      }),
+
     /**
      * No description
      *

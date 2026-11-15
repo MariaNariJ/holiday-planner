@@ -1,0 +1,127 @@
+﻿.title {
+    margin: 0 0 20px;
+}
+
+/* Tabs */
+.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.tab,
+.tabActive {
+    padding: 10px 16px;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.tabActive {
+    color: var(--navy);
+    box-shadow: inset 0 -3px 0 var(--rust);
+}
+
+.tab:hover {
+    color: var(--navy);
+}
+
+.section {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+}
+
+.empty {
+    color: var(--muted);
+    margin: 0;
+}
+
+.tableWrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.table th {
+    text-align: left;
+    background: var(--cream);
+    font-weight: 600;
+    padding: 12px 16px;
+}
+
+.table td {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+}
+
+/* Employee name on top, comment in grey below */
+.name {
+    display: block;
+    font-weight: 600;
+}
+
+.comment {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* Approve / Deny */
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+.approve,
+.deny {
+    padding: 4px 14px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.approve {
+    border: none;
+    background: var(--navy);
+    color: #fff;
+}
+
+.deny {
+    border: 1px solid #9b1c1c;
+    background: #fff;
+    color: #9b1c1c;
+}
+
+.approve:disabled,
+.deny:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+/* Error after approve/deny, shown above the table */
+.error {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #fbe6e6;
+    color: #9b1c1c;
+}
+/* Old rows stay visible but faded while the other tab loads */
+.loading {
+    opacity: 0.5;
+    transition: opacity 0.15s;
+}

@@ -1,8 +1,7 @@
-﻿import { Api, type HolidayRequestDto } from './api'
-import type { Account, HolidayRequest, RequestStatus } from '../types'
+﻿import { Api, type ApprovalDto, type HolidayRequestDto } from './api'
+import type { Account, Approval, HolidayRequest, RequestStatus } from '../types'
 
 // Empty baseUrl so calls go to /api/... and the Vite proxy forwards them to the backend.
-
 export const api = new Api({
     baseUrl: '',
     baseApiParams: {
@@ -17,8 +16,21 @@ export const api = new Api({
     }
 })
 
-
 // The server only sends these values (the database checks them), so it is safe to narrow the types.
 export function toHolidayRequest(dto: HolidayRequestDto): HolidayRequest {
     return { ...dto, account: dto.account as Account, status: dto.status as RequestStatus }
+}
+
+// ApprovalDto still has optional fields; fall back to safe values until the DTO marks them required.
+export function toApproval(dto: ApprovalDto): Approval {
+    return {
+        id: dto.id ?? '',
+        employeeName: dto.employeeName ?? 'Unknown',
+        account: (dto.account ?? 'weeks_1_5') as Account,
+        fromDate: dto.fromDate ?? '',
+        toDate: dto.toDate ?? '',
+        hours: dto.hours ?? 0,
+        status: (dto.status ?? 'pending') as RequestStatus,
+        comment: dto.comment ?? null,
+    }
 }

@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage'
 import MyHolidayPage from './pages/MyHolidayPage'
 import ApprovalsPage from './pages/ApprovalsPage'
 import { getUserRole } from './utils/auth'
+import EmployeesPage from './pages/EmployeesPage'
 
 // Checks the role every time the route renders, not only when App first loads
 function RequireAccounting({ children }: { children: ReactNode }) {
@@ -22,6 +23,8 @@ export default function App() {
                 <Route path="/my-holiday" element={<MyHolidayPage />} />
                 {/* Only accounting may open Approvals; employees are sent to their own page */}
                 <Route path="/approvals" element={<RequireAccounting><ApprovalsPage /></RequireAccounting>} />
+                {/* Only accounting may manage employees */}
+                <Route path="/employees" element={<RequireAccounting><EmployeesPage /></RequireAccounting>} />
             </Route>
 
             {/* Anything else goes to login */}

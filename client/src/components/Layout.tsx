@@ -54,6 +54,7 @@ export default function Layout() {
                             {/* Badge only when something is waiting */}
                             {pendingCount ? <span className="badge">{pendingCount}</span> : null}
                         </NavLink>
+                        <NavLink to="/employees">Employees</NavLink>
                     </nav>
                     <div className="sidebarFooter">
                         {/* Who is logged in, so accounting and employees can tell them apart */}

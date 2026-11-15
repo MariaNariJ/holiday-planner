@@ -1,0 +1,44 @@
+﻿/* Title on the left; the "Add employee" button goes on the right later */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.title { margin: 0; }
+
+/* White card around the table, like the other pages */
+.section {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 30px;
+}
+.empty { margin: 0; color: var(--muted); }
+
+/* Lets the table scroll sideways on small screens instead of breaking the layout */
+.tableWrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.table th,
+.table td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+.table th {
+    background: var(--cream);
+    font-weight: 600;
+    color: var(--navy);
+}
+/* No double line at the bottom, the wrapper already has a border */
+.table tbody tr:last-child td { border-bottom: none; }
+
+.name { font-weight: 600; color: var(--navy); }

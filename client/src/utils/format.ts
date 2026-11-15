@@ -15,3 +15,12 @@ export const accountLabel: Record<Account, string> = {
     weeks_1_5: 'Weeks 1–5',
     week_6: '6th holiday week',
 }
+// "1 Jan 2024" instead of "2024-01-01"
+export function formatDate(iso: string): string {
+    return dateFormat.format(new Date(iso))
+}
+
+// 37 hours a week counts as full-time
+export function workTime(weeklyHours: number): string {
+    return weeklyHours >= 37 ? 'Full-time' : `Part-time (${weeklyHours} h/week)`
+}

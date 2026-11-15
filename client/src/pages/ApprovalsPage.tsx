@@ -22,11 +22,16 @@ export default function ApprovalsPage() {
     // The tab the rows on screen belong to; changes only when its data has arrived
     const [shownTab, setShownTab] = useState<Tab>('pending')
 
+    // Switching tab starts a new load, so we set loading here instead of in the effect
+    function changeTab(next: Tab) {
+        if (next === tab) return
+        setTab(next)
+        setIsLoading(true)
+        setError(null)
+    }
     // Load the requests for the chosen tab every time the tab changes.
     useEffect(() => {
         let ignore = false
-        setIsLoading(true)
-        setError(null)
 
         api.api
             .approvalsGet({ status: tab })
@@ -52,7 +57,6 @@ export default function ApprovalsPage() {
             ignore = true
         }
     }, [tab])
-
     async function decide(request: Approval, decision: Decision) {
         if (decision === 'deny' && !window.confirm(`Deny ${request.employeeName}'s request?`)) return
 
@@ -93,7 +97,7 @@ export default function ApprovalsPage() {
                     role="tab"
                     aria-selected={tab === 'pending'}
                     className={tab === 'pending' ? styles.tabActive : styles.tab}
-                    onClick={() => setTab('pending')}
+                    onClick={() => changeTab('pending')}
                 >
                     Pending
                 </button>
@@ -102,7 +106,7 @@ export default function ApprovalsPage() {
                     role="tab"
                     aria-selected={tab === 'handled'}
                     className={tab === 'handled' ? styles.tabActive : styles.tab}
-                    onClick={() => setTab('handled')}
+                    onClick={() => changeTab('handled')}
                 >
                     Handled
                 </button>

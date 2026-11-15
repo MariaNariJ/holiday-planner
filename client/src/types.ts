@@ -20,3 +20,15 @@ export type Approval = {
     status: RequestStatus
     comment: string | null
 }
+// Roles in the system
+export type Role = 'employee' | 'accounting'
+
+// One employee as accounting sees them on the Employees page
+export type Employee = {
+    id: string
+    fullName: string
+    email: string
+    role: Role
+    employmentStart: string // "2024-01-01"
+    weeklyHours: number // 37 = full-time
+}

@@ -18,25 +18,34 @@ public class ApprovalsController(AppDataConnection db) : ControllerBase
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
                    ?? throw new UnauthorizedAccessException("User ID missing from JWT."));
 
-    // GET api/approvals?status=pending
+    // GET api/approvals?status=pending   (default)
+    // GET api/approvals?status=handled   (approved and denied)
     [HttpGet]
     [ProducesResponseType<List<ApprovalDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<List<ApprovalDto>>> Get([FromQuery] string status = "pending")
     {
-        if (status != "pending")
-            return BadRequest("Only status=pending is supported for now.");
+        // "handled" is not a database status. It means the requests accounting has decided on.
+        string[] statuses = status switch
+        {
+            "pending" => ["pending"],
+            "handled" => ["approved", "denied"],
+            _ => []
+        };
 
-        var pending = await (
-            from r in db.HolidayRequests
-            join u in db.Users on r.UserId equals u.Id
-            where r.Status == "pending"
-            orderby r.CreatedAt
-            select new ApprovalDto(
-                r.Id, u.FullName, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment))
+        if (statuses.Length == 0)
+            return BadRequest("Status must be 'pending' or 'handled'.");
+
+        var requests = await (
+                from r in db.HolidayRequests
+                join u in db.Users on r.UserId equals u.Id
+                where statuses.Contains(r.Status)
+                orderby r.CreatedAt
+                select new ApprovalDto(
+                    r.Id, u.FullName, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment))
             .ToListAsync();
 
-        return Ok(pending);
+        return Ok(requests);
     }
 
     // POST api/approvals/{id}/approve

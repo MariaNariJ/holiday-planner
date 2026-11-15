@@ -14,9 +14,16 @@ public class PasswordService
 
     public bool VerifyPassword(User user, string password)
     {
-        var result = _hasher.VerifyHashedPassword(
-            user, user.PasswordHash, password);
+        try
+        {
+            var result = _hasher.VerifyHashedPassword(
+                user, user.PasswordHash, password);
 
-        return result != PasswordVerificationResult.Failed;
+            return result != PasswordVerificationResult.Failed;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }

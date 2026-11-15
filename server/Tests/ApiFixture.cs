@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
+using Api.Services;
+using Infrastructure.Entities;
+using System.Net.Http.Headers;
 
 namespace Tests;
 
@@ -15,7 +18,26 @@ public class ApiFixture : IAsyncLifetime
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
     public string ConnectionString => _db.GetConnectionString();
+    public HttpClient CreateAuthenticatedClient(string role = "accounting")
+    {
+        var client = Factory.CreateClient();
 
+        var user = new User
+        {
+            Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            Email = "accounting@test.dk",
+            Role = role
+        };
+
+        using var scope = Factory.Services.CreateScope();
+        var jwtService = scope.ServiceProvider.GetRequiredService<JwtService>();
+        var token = jwtService.GenerateToken(user);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        return client;
+    }
     public async Task InitializeAsync()
     {
         await _db.StartAsync();                       // start a temporary PostgreSQL in Docker

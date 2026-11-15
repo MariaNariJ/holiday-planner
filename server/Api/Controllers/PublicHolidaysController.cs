@@ -4,10 +4,12 @@ using Infrastructure.Entities;
 using LinqToDB;
 using LinqToDB.Async;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/public-holidays")]
 public class PublicHolidaysController(AppDataConnection db, NagerDateClient nager) : ControllerBase
 {
@@ -32,6 +34,7 @@ public class PublicHolidaysController(AppDataConnection db, NagerDateClient nage
 
     // POST api/public-holidays/import?year=2027
     [HttpPost("import")]
+    [Authorize(Roles = "accounting")]
     public async Task<ActionResult<ImportResultDto>> Import([FromQuery] int year)
     {
         if (!IsValidYear(year))

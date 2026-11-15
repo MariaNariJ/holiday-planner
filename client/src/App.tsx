@@ -1,9 +1,15 @@
+import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import MyHolidayPage from './pages/MyHolidayPage'
 import ApprovalsPage from './pages/ApprovalsPage'
 import { getUserRole } from './utils/auth'
+
+// Checks the role every time the route renders, not only when App first loads
+function RequireAccounting({ children }: { children: ReactNode }) {
+    return getUserRole() === 'accounting' ? children : <Navigate to="/my-holiday" replace />
+}
 
 export default function App() {
     return (
@@ -15,14 +21,7 @@ export default function App() {
             <Route element={<Layout />}>
                 <Route path="/my-holiday" element={<MyHolidayPage />} />
                 {/* Only accounting may open Approvals; employees are sent to their own page */}
-                <Route
-                    path="/approvals"
-                    element={
-                        getUserRole() === 'accounting'
-                            ? <ApprovalsPage />
-                            : <Navigate to="/my-holiday" replace />
-                    }
-                />
+                <Route path="/approvals" element={<RequireAccounting><ApprovalsPage /></RequireAccounting>} />
             </Route>
 
             {/* Anything else goes to login */}

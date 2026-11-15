@@ -6,12 +6,15 @@ import { api, toApproval } from '../api/client'
 import styles from '../styles/ApprovalsPage.module.css'
 
 type Tab = 'pending' | 'handled'
+type Decision = 'approve' | 'deny'
 
 export default function ApprovalsPage() {
     const [tab, setTab] = useState<Tab>('pending')
     const [requests, setRequests] = useState<Approval[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    // Id of the request being approved or denied right now, so its buttons are disabled.
+    const [busyId, setBusyId] = useState<string | null>(null)
 
     // Load the requests for the chosen tab every time the tab changes.
     useEffect(() => {
@@ -37,12 +40,36 @@ export default function ApprovalsPage() {
         }
     }, [tab])
 
-    // Oldest first, so the requests that have waited longest are at the top.
-    const sorted = [...requests].sort((a, b) => a.fromDate.localeCompare(b.fromDate))
+    async function decide(request: Approval, decision: Decision) {
+        if (decision === 'deny' && !window.confirm(`Deny ${request.employeeName}'s request?`)) return
+
+        setBusyId(request.id)
+        setError(null)
+
+        try {
+            if (decision === 'approve') await api.api.approvalsApprove(request.id)
+            else await api.api.approvalsDeny(request.id)
+
+            // The request is no longer pending, so it leaves this list.
+            setRequests((prev) => prev.filter((r) => r.id !== request.id))
+        } catch {
+            // 404 or 409: someone else may have handled or cancelled it. Reload to show the truth.
+            setError('Could not save the decision. The request may already be handled or cancelled.')
+            setRequests((prev) => prev.filter((r) => r.id !== request.id))
+        } finally {
+            setBusyId(null)
+        }
+    }
+
+    // Pending: oldest first, so the longest-waiting requests are on top.
+    // Handled: keep the server's order.
+    const sorted = tab === 'pending'
+        ? [...requests].sort((a, b) => a.fromDate.localeCompare(b.fromDate))
+        : requests
 
     return (
         <>
-            <h1 className={styles.title}>Approvals</h1>
+            <h1 className={styles.title}>Absence requests</h1>
 
             <div className={styles.tabs} role="tablist" aria-label="Request status">
                 <button
@@ -65,10 +92,15 @@ export default function ApprovalsPage() {
                 </button>
             </div>
 
+            {/* An error from approve/deny is shown above the list, so the list stays visible */}
+            {error && !isLoading && requests.length > 0 && (
+                <p className={styles.error} role="alert">{error}</p>
+            )}
+
             <section className={styles.section} role="tabpanel">
                 {isLoading ? (
                     <p className={styles.empty}>Loading…</p>
-                ) : error ? (
+                ) : error && requests.length === 0 ? (
                     <p className={styles.empty} role="alert">{error}</p>
                 ) : sorted.length === 0 ? (
                     <p className={styles.empty}>
@@ -99,9 +131,22 @@ export default function ApprovalsPage() {
                                     <td>
                                         {tab === 'pending' ? (
                                             <div className={styles.actions}>
-                                                {/* TODO: call the API when approve/deny is merged (#29). */}
-                                                <button type="button" className={styles.approve} disabled>Approve</button>
-                                                <button type="button" className={styles.deny} disabled>Deny</button>
+                                                <button
+                                                    type="button"
+                                                    className={styles.approve}
+                                                    disabled={busyId === r.id}
+                                                    onClick={() => decide(r, 'approve')}
+                                                >
+                                                    Approve
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className={styles.deny}
+                                                    disabled={busyId === r.id}
+                                                    onClick={() => decide(r, 'deny')}
+                                                >
+                                                    Deny
+                                                </button>
                                             </div>
                                         ) : (
                                             <StatusBadge status={r.status} />

@@ -112,3 +112,11 @@
     opacity: 0.4;
     cursor: not-allowed;
 }
+/* Error after approve/deny, shown above the table */
+.error {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #fbe6e6;
+    color: #9b1c1c;
+}

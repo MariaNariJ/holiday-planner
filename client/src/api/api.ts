@@ -377,6 +377,34 @@ export class Api<
     /**
      * No description
      *
+     * @tags Approvals
+     * @name ApprovalsApprove
+     * @request POST:/api/approvals/{id}/approve
+     */
+    approvalsApprove: (id: string, params: RequestParams = {}) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/approvals/${id}/approve`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Approvals
+     * @name ApprovalsDeny
+     * @request POST:/api/approvals/{id}/deny
+     */
+    approvalsDeny: (id: string, params: RequestParams = {}) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/approvals/${id}/deny`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
      * @tags Auth
      * @name AuthLogin
      * @request POST:/api/auth/login

@@ -11,18 +11,26 @@
  */
 
 export interface ApprovalDto {
-  /** @format guid */
-  id?: string;
-  employeeName?: string;
-  account?: string;
+  /**
+   * @format guid
+   * @minLength 1
+   */
+  id: string;
+  /** @minLength 1 */
+  employeeName: string;
+  /** @minLength 1 */
+  account: string;
   /** @format date */
-  fromDate?: string;
+  fromDate: string;
   /** @format date */
-  toDate?: string;
+  toDate: string;
   /** @format decimal */
-  hours?: number;
-  status?: string;
+  hours: number;
+  /** @minLength 1 */
+  status: string;
   comment?: string | null;
+  /** @format date-time */
+  decidedAt?: string | null;
 }
 
 export interface ProblemDetails {

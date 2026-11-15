@@ -4,6 +4,8 @@ import type { Approval } from '../types'
 import { accountLabel, formatDateRange } from '../utils/format'
 import { api, toApproval } from '../api/client'
 import styles from '../styles/ApprovalsPage.module.css'
+import { useOutletContext } from 'react-router-dom'
+import type { LayoutContext } from '../components/Layout'
 
 type Tab = 'pending' | 'handled'
 type Decision = 'approve' | 'deny'
@@ -15,6 +17,8 @@ export default function ApprovalsPage() {
     const [error, setError] = useState<string | null>(null)
     // Id of the request being approved or denied right now, so its buttons are disabled.
     const [busyId, setBusyId] = useState<string | null>(null)
+    // Lets us update the pending count in the sidebar
+    const { refreshPendingCount } = useOutletContext<LayoutContext>()
     // The tab the rows on screen belong to; changes only when its data has arrived
     const [shownTab, setShownTab] = useState<Tab>('pending')
 
@@ -67,6 +71,8 @@ export default function ApprovalsPage() {
             setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } finally {
             setBusyId(null)
+            // The sidebar count changes after every decision
+            refreshPendingCount()
         }
     }
 

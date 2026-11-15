@@ -21,19 +21,17 @@ export function toHolidayRequest(dto: HolidayRequestDto): HolidayRequest {
     return { ...dto, account: dto.account as Account, status: dto.status as RequestStatus }
 }
 
-// ApprovalDto still has optional fields; fall back to safe values until the DTO marks them required.
+// Same idea as above; comment and decidedAt can be missing, so they become null.
 export function toApproval(dto: ApprovalDto): Approval {
     return {
-        id: dto.id ?? '',
-        employeeName: dto.employeeName ?? 'Unknown',
-        account: (dto.account ?? 'weeks_1_5') as Account,
-        fromDate: dto.fromDate ?? '',
-        toDate: dto.toDate ?? '',
-        hours: dto.hours ?? 0,
-        status: (dto.status ?? 'pending') as RequestStatus,
+        ...dto,
+        account: dto.account as Account,
+        status: dto.status as RequestStatus,
         comment: dto.comment ?? null,
+        decidedAt: dto.decidedAt ?? null,
     }
 }
+
 // Turns an error from the API into readable messages.
 // Our rules send { errors: [...] }, ASP.NET validation sends { errors: { Field: [...] } }.
 export function readServerErrors(error: unknown): string[] {

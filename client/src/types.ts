@@ -19,6 +19,7 @@ export type Approval = {
     hours: number
     status: RequestStatus
     comment: string | null
+    decidedAt: string | null // null while pending
 }
 // Roles in the system
 export type Role = 'employee' | 'accounting'
@@ -36,3 +37,4 @@ export type Employee = {
 export type NewEmployee = Omit<Employee, 'id'> & {
     temporaryPassword: string
 }
+

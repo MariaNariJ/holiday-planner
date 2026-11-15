@@ -1,11 +1,11 @@
 ﻿import { useEffect, useState } from 'react'
 import StatusBadge from '../components/StatusBadge'
 import type { Approval } from '../types'
-import { accountLabel, formatDateRange } from '../utils/format'
 import { api, toApproval } from '../api/client'
 import styles from '../styles/ApprovalsPage.module.css'
 import { useOutletContext } from 'react-router-dom'
 import type { LayoutContext } from '../components/Layout'
+import { accountLabel, formatDate, formatDateRange } from '../utils/format'
 
 type Tab = 'pending' | 'handled'
 type Decision = 'approve' | 'deny'
@@ -136,6 +136,7 @@ export default function ApprovalsPage() {
                                 <th scope="col">Dates</th>
                                 <th scope="col">Type</th>
                                 <th scope="col">Hours</th>
+                                {shownTab === 'handled' && <th scope="col">Decided</th>}
                                 <th scope="col">{shownTab === 'pending' ? 'Decision' : 'Status'}</th>
                             </tr>
                             </thead>
@@ -149,6 +150,7 @@ export default function ApprovalsPage() {
                                     <td>{formatDateRange(r.fromDate, r.toDate)}</td>
                                     <td>{accountLabel[r.account]}</td>
                                     <td>{r.hours.toFixed(1)} h</td>
+                                    {shownTab === 'handled' && <td>{r.decidedAt ? formatDate(r.decidedAt) : '–'}</td>}
                                     <td>
                                         {shownTab === 'pending' ? (
                                             <div className={styles.actions}>

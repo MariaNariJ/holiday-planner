@@ -18,7 +18,8 @@ public class ApprovalsHandledTests(ApiFixture fixture) : IClassFixture<ApiFixtur
         var denied = await InsertRequestAsync("denied");
         var cancelled = await InsertRequestAsync("cancelled");
 
-        var response = await fixture.Factory.CreateClient().GetAsync("/api/approvals?status=handled");
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.GetAsync("/api/approvals?status=handled");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<List<ApprovalDto>>();
@@ -38,7 +39,8 @@ public class ApprovalsHandledTests(ApiFixture fixture) : IClassFixture<ApiFixtur
         var denied = await InsertRequestAsync("denied");
         var cancelled = await InsertRequestAsync("cancelled");
 
-        var response = await fixture.Factory.CreateClient().GetAsync("/api/approvals?status=pending");
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.GetAsync("/api/approvals?status=pending");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<List<ApprovalDto>>();
@@ -55,7 +57,8 @@ public class ApprovalsHandledTests(ApiFixture fixture) : IClassFixture<ApiFixtur
     [InlineData("cancelled")]
     public async Task Unsupported_status_returns_bad_request(string status)
     {
-        var response = await fixture.Factory.CreateClient().GetAsync($"/api/approvals?status={status}");
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.GetAsync($"/api/approvals?status={status}");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

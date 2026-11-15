@@ -32,6 +32,29 @@ public class ApprovalsHandledTests(ApiFixture fixture) : IClassFixture<ApiFixtur
     }
 
     [Fact]
+    public async Task Handled_is_sorted_by_decided_at_newest_first_and_includes_decided_at()
+    {
+        var olderDecision = new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);
+        var newerDecision = new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc);
+        var older = await InsertRequestAsync("approved", olderDecision);
+        var newer = await InsertRequestAsync("denied", newerDecision);
+
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.GetAsync("/api/approvals?status=handled");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<List<ApprovalDto>>();
+        Assert.NotNull(result);
+
+        var olderIndex = result.FindIndex(r => r.Id == older);
+        var newerIndex = result.FindIndex(r => r.Id == newer);
+        Assert.True(olderIndex >= 0 && newerIndex >= 0);
+        Assert.True(newerIndex < olderIndex, "The most recently decided request should come first.");
+        Assert.Equal(olderDecision, result[olderIndex].DecidedAt);
+        Assert.Equal(newerDecision, result[newerIndex].DecidedAt);
+    }
+
+    [Fact]
     public async Task Pending_still_returns_only_pending()
     {
         var pending = await InsertRequestAsync("pending");
@@ -45,7 +68,7 @@ public class ApprovalsHandledTests(ApiFixture fixture) : IClassFixture<ApiFixtur
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<List<ApprovalDto>>();
         Assert.NotNull(result);
-        Assert.Contains(result, r => r.Id == pending);
+        Assert.Contains(result, r => r.Id == pending && r.DecidedAt is null);
         Assert.DoesNotContain(result, r => r.Id == approved);
         Assert.DoesNotContain(result, r => r.Id == denied);
         Assert.DoesNotContain(result, r => r.Id == cancelled);
@@ -63,8 +86,8 @@ public class ApprovalsHandledTests(ApiFixture fixture) : IClassFixture<ApiFixtur
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    // Inserts the employee (once) and one holiday request with the given status.
-    private async Task<Guid> InsertRequestAsync(string status)
+    // Inserts the employee (once) and one holiday request with the given status (and decision time).
+    private async Task<Guid> InsertRequestAsync(string status, DateTime? decidedAt = null)
     {
         var id = Guid.NewGuid();
 
@@ -76,11 +99,12 @@ public class ApprovalsHandledTests(ApiFixture fixture) : IClassFixture<ApiFixtur
             ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'anna@test.dk', 'x', 'Anna Test', 'employee', '2024-01-01')
             on conflict (id) do nothing;
 
-            insert into holiday_requests (id, user_id, account, from_date, to_date, hours, status)
-            values (@id, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'weeks_1_5', '2026-12-01', '2026-12-02', 15, @status);
+            insert into holiday_requests (id, user_id, account, from_date, to_date, hours, status, decided_at)
+            values (@id, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'weeks_1_5', '2026-12-01', '2026-12-02', 15, @status, @decidedAt);
             """;
         cmd.Parameters.AddWithValue("id", id);
         cmd.Parameters.AddWithValue("status", status);
+        cmd.Parameters.AddWithValue("decidedAt", (object?)decidedAt ?? DBNull.Value);
         await cmd.ExecuteNonQueryAsync();
 
         return id;

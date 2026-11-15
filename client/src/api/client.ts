@@ -34,3 +34,15 @@ export function toApproval(dto: ApprovalDto): Approval {
         comment: dto.comment ?? null,
     }
 }
+// Turns an error from the API into readable messages.
+// Our rules send { errors: [...] }, ASP.NET validation sends { errors: { Field: [...] } }.
+export function readServerErrors(error: unknown): string[] {
+    const body = (error as { error?: unknown })?.error
+    if (typeof body === 'string') return [body]
+
+    const errors = (body as { errors?: unknown })?.errors
+    if (Array.isArray(errors)) return errors as string[]
+    if (errors && typeof errors === 'object') return Object.values(errors).flat() as string[]
+
+    return ['Could not send the request. Try again later.']
+}

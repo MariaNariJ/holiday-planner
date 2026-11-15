@@ -32,3 +32,7 @@ export type Employee = {
     employmentStart: string // "2024-01-01"
     weeklyHours: number // 37 = full-time
 }
+// What accounting fills in to create an employee; the server makes the id
+export type NewEmployee = Omit<Employee, 'id'> & {
+    temporaryPassword: string
+}

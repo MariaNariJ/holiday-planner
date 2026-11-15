@@ -1,9 +1,11 @@
 ﻿import { useEffect, useState } from 'react'
 import StatusBadge from '../components/StatusBadge'
 import type { Approval } from '../types'
-import { accountLabel, formatDateRange } from '../utils/format'
 import { api, toApproval } from '../api/client'
 import styles from '../styles/ApprovalsPage.module.css'
+import { useOutletContext } from 'react-router-dom'
+import type { LayoutContext } from '../components/Layout'
+import { accountLabel, formatDate, formatDateRange } from '../utils/format'
 
 type Tab = 'pending' | 'handled'
 type Decision = 'approve' | 'deny'
@@ -15,14 +17,21 @@ export default function ApprovalsPage() {
     const [error, setError] = useState<string | null>(null)
     // Id of the request being approved or denied right now, so its buttons are disabled.
     const [busyId, setBusyId] = useState<string | null>(null)
+    // Lets us update the pending count in the sidebar
+    const { refreshPendingCount } = useOutletContext<LayoutContext>()
     // The tab the rows on screen belong to; changes only when its data has arrived
     const [shownTab, setShownTab] = useState<Tab>('pending')
 
+    // Switching tab starts a new load, so we set loading here instead of in the effect
+    function changeTab(next: Tab) {
+        if (next === tab) return
+        setTab(next)
+        setIsLoading(true)
+        setError(null)
+    }
     // Load the requests for the chosen tab every time the tab changes.
     useEffect(() => {
         let ignore = false
-        setIsLoading(true)
-        setError(null)
 
         api.api
             .approvalsGet({ status: tab })
@@ -48,7 +57,6 @@ export default function ApprovalsPage() {
             ignore = true
         }
     }, [tab])
-
     async function decide(request: Approval, decision: Decision) {
         if (decision === 'deny' && !window.confirm(`Deny ${request.employeeName}'s request?`)) return
 
@@ -67,6 +75,8 @@ export default function ApprovalsPage() {
             setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } finally {
             setBusyId(null)
+            // The sidebar count changes after every decision
+            refreshPendingCount()
         }
     }
 
@@ -87,7 +97,7 @@ export default function ApprovalsPage() {
                     role="tab"
                     aria-selected={tab === 'pending'}
                     className={tab === 'pending' ? styles.tabActive : styles.tab}
-                    onClick={() => setTab('pending')}
+                    onClick={() => changeTab('pending')}
                 >
                     Pending
                 </button>
@@ -96,7 +106,7 @@ export default function ApprovalsPage() {
                     role="tab"
                     aria-selected={tab === 'handled'}
                     className={tab === 'handled' ? styles.tabActive : styles.tab}
-                    onClick={() => setTab('handled')}
+                    onClick={() => changeTab('handled')}
                 >
                     Handled
                 </button>
@@ -126,6 +136,7 @@ export default function ApprovalsPage() {
                                 <th scope="col">Dates</th>
                                 <th scope="col">Type</th>
                                 <th scope="col">Hours</th>
+                                {shownTab === 'handled' && <th scope="col">Decided</th>}
                                 <th scope="col">{shownTab === 'pending' ? 'Decision' : 'Status'}</th>
                             </tr>
                             </thead>
@@ -139,6 +150,7 @@ export default function ApprovalsPage() {
                                     <td>{formatDateRange(r.fromDate, r.toDate)}</td>
                                     <td>{accountLabel[r.account]}</td>
                                     <td>{r.hours.toFixed(1)} h</td>
+                                    {shownTab === 'handled' && <td>{r.decidedAt ? formatDate(r.decidedAt) : '–'}</td>}
                                     <td>
                                         {shownTab === 'pending' ? (
                                             <div className={styles.actions}>

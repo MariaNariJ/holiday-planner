@@ -19,4 +19,22 @@ export type Approval = {
     hours: number
     status: RequestStatus
     comment: string | null
+    decidedAt: string | null // null while pending
 }
+// Roles in the system
+export type Role = 'employee' | 'accounting'
+
+// One employee as accounting sees them on the Employees page
+export type Employee = {
+    id: string
+    fullName: string
+    email: string
+    role: Role
+    employmentStart: string // "2024-01-01"
+    weeklyHours: number // 37 = full-time
+}
+// What accounting fills in to create an employee; the server makes the id
+export type NewEmployee = Omit<Employee, 'id'> & {
+    temporaryPassword: string
+}
+

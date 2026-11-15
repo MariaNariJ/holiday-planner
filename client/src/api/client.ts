@@ -3,7 +3,7 @@ import type { Account, Approval, HolidayRequest, RequestStatus } from '../types'
 
 // Empty baseUrl so calls go to /api/... and the Vite proxy forwards them to the backend.
 export const api = new Api({
-    baseUrl: '',
+    baseUrl: import.meta.env.VITE_API_URL || '',
     baseApiParams: {
         secure: true
     },

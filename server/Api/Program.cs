@@ -38,6 +38,16 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins("https://holiday-planner-client.onrender.com")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 // Database: Linq2db with PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("Default")
                        ?? throw new InvalidOperationException("Connection string 'Default' is missing.");
@@ -56,20 +66,26 @@ builder.Services.AddOpenApiDocument(config =>
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseOpenApi();    // /swagger/v1/swagger.json
-    app.UseSwaggerUi();  // /swagger
-}
+app.UseOpenApi();
+app.UseSwaggerUi();
 
 // Only redirect to https outside development. Locally the Vite proxy talks to the API over http.
 if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDataConnection>();
+    var passwordService = scope.ServiceProvider.GetRequiredService<PasswordService>();
+
+    await AdminSeeder.SeedAsync(db, passwordService, app.Configuration);
+}
 
 app.Run();
 

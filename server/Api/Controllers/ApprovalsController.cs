@@ -36,13 +36,21 @@ public class ApprovalsController(AppDataConnection db) : ControllerBase
         if (statuses.Length == 0)
             return BadRequest("Status must be 'pending' or 'handled'.");
 
-        var requests = await (
-                from r in db.HolidayRequests
-                join u in db.Users on r.UserId equals u.Id
-                where statuses.Contains(r.Status)
-                orderby r.CreatedAt
-                select new ApprovalDto(
-                    r.Id, u.FullName, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment))
+        var query =
+            from r in db.HolidayRequests
+            join u in db.Users on r.UserId equals u.Id
+            where statuses.Contains(r.Status)
+            select new { r, u };
+
+        // Pending: oldest request first. Handled: most recently decided first.
+        var ordered = status == "handled"
+            ? query.OrderByDescending(x => x.r.DecidedAt)
+            : query.OrderBy(x => x.r.CreatedAt);
+
+        var requests = await ordered
+            .Select(x => new ApprovalDto(
+                x.r.Id, x.u.FullName, x.r.Account, x.r.FromDate, x.r.ToDate, x.r.Hours, x.r.Status,
+                x.r.Comment, x.r.DecidedAt))
             .ToListAsync();
 
         return Ok(requests);

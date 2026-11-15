@@ -1,11 +1,14 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Api.Dtos;
 
 public record ApprovalDto(
-    Guid Id,
-    string EmployeeName,
-    string Account,
-    DateOnly FromDate,
-    DateOnly ToDate,
-    decimal Hours,
-    string Status,
-    string? Comment);
+    [property: Required] Guid Id,
+    [property: Required] string EmployeeName,
+    [property: Required] string Account,
+    [property: Required] DateOnly FromDate,
+    [property: Required] DateOnly ToDate,
+    [property: Required] decimal Hours,
+    [property: Required] string Status,
+    string? Comment,
+    DateTime? DecidedAt);

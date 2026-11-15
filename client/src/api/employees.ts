@@ -8,8 +8,9 @@ const testEmployees: Employee[] = [
 ]
 
 // Returns a Promise like a real API call, so the page won't change when we switch
+// Returns a copy, like a real API call gives a new list every time
 export function loadEmployees(): Promise<Employee[]> {
-    return Promise.resolve(testEmployees)
+    return Promise.resolve([...testEmployees])
 }
 
 // TODO: replace with api.api.employeesCreate() when the endpoint from #27 is ready

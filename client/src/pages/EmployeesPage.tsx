@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
+import AddEmployeePanel from '../components/AddEmployeePanel'
 import { loadEmployees } from '../api/employees'
 import type { Employee } from '../types'
 import { formatDate, workTime } from '../utils/format'
@@ -8,6 +9,9 @@ export default function EmployeesPage() {
     const [employees, setEmployees] = useState<Employee[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const [isAdding, setIsAdding] = useState(false)
+    // Short confirmation after an employee is added
+    const [notice, setNotice] = useState<string | null>(null)
 
     // Load the list once when the page opens
     useEffect(() => {
@@ -30,6 +34,15 @@ export default function EmployeesPage() {
         }
     }, [])
 
+    // Same function every render, so the panel's Escape listener isn't added again and again
+    const closePanel = useCallback(() => setIsAdding(false), [])
+
+    function handleCreated(employee: Employee) {
+        setEmployees((prev) => [...prev, employee])
+        setIsAdding(false)
+        setNotice(`${employee.fullName} was added.`)
+    }
+
     // Alphabetical with Danish rules, so Æ, Ø and Å come last
     const sorted = [...employees].sort((a, b) => a.fullName.localeCompare(b.fullName, 'da'))
 
@@ -37,7 +50,20 @@ export default function EmployeesPage() {
         <>
             <div className={styles.header}>
                 <h1 className={styles.title}>Employees</h1>
+                <button
+                    type="button"
+                    className={styles.addButton}
+                    onClick={() => {
+                        setNotice(null)
+                        setIsAdding(true)
+                    }}
+                >
+                    + Add employee
+                </button>
             </div>
+
+            {/* role="status" makes screen readers read the message without moving focus */}
+            {notice && <p className={styles.notice} role="status">{notice}</p>}
 
             <section className={styles.section}>
                 {isLoading ? (
@@ -73,6 +99,9 @@ export default function EmployeesPage() {
                     </div>
                 )}
             </section>
+
+            {/* The panel is only shown while adding */}
+            {isAdding && <AddEmployeePanel onClose={closePanel} onCreated={handleCreated} />}
         </>
     )
 }

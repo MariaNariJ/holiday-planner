@@ -12,7 +12,8 @@ public class ApprovalDecisionTests(ApiFixture fixture) : IClassFixture<ApiFixtur
     {
         var id = await InsertRequestAsync("pending");
 
-        var response = await fixture.Factory.CreateClient().PostAsync($"/api/approvals/{id}/approve", null);
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.PostAsync($"/api/approvals/{id}/approve", null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var row = await GetRowAsync(id);
@@ -26,7 +27,8 @@ public class ApprovalDecisionTests(ApiFixture fixture) : IClassFixture<ApiFixtur
     {
         var id = await InsertRequestAsync("pending");
 
-        var response = await fixture.Factory.CreateClient().PostAsync($"/api/approvals/{id}/deny", null);
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.PostAsync($"/api/approvals/{id}/deny", null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var row = await GetRowAsync(id);
@@ -43,7 +45,8 @@ public class ApprovalDecisionTests(ApiFixture fixture) : IClassFixture<ApiFixtur
     {
         var id = await InsertRequestAsync(status);
 
-        var response = await fixture.Factory.CreateClient().PostAsync($"/api/approvals/{id}/approve", null);
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.PostAsync($"/api/approvals/{id}/approve", null);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var row = await GetRowAsync(id);
@@ -56,7 +59,8 @@ public class ApprovalDecisionTests(ApiFixture fixture) : IClassFixture<ApiFixtur
     [InlineData("deny")]
     public async Task Unknown_id_returns_not_found(string action)
     {
-        var response = await fixture.Factory.CreateClient().PostAsync($"/api/approvals/{Guid.NewGuid()}/{action}", null);
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+        var response = await client.PostAsync($"/api/approvals/{Guid.NewGuid()}/{action}", null);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

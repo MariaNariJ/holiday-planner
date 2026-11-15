@@ -28,7 +28,7 @@ public class ApprovalsTests(ApiFixture fixture) : IClassFixture<ApiFixture>
             await cmd.ExecuteNonQueryAsync();
         }
 
-        var client = fixture.Factory.CreateClient();
+        var client = fixture.CreateAuthenticatedClient();
         var response = await client.GetAsync("/api/approvals?status=pending");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -44,7 +44,7 @@ public class ApprovalsTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     [Fact]
     public async Task Unsupported_status_is_rejected()
     {
-        var client = fixture.Factory.CreateClient();
+        var client = fixture.CreateAuthenticatedClient();
         var response = await client.GetAsync("/api/approvals?status=banana");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

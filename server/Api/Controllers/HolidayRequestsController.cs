@@ -5,16 +5,20 @@ using Infrastructure.Entities;
 using LinqToDB;
 using LinqToDB.Async;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.Controllers;
 
 // Employee endpoints
 [ApiController]
+[Authorize]
 [Route("api/holiday-requests")]
 public class HolidayRequestsController(AppDataConnection db) : ControllerBase
 {
-    // TODO: Temporary until auth is ready. Replace with the logged-in user's id.
-    private static readonly Guid CurrentUserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private Guid CurrentUserId =>
+        Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                   ?? throw new UnauthorizedAccessException("User ID missing from JWT."));
 
     [HttpGet("mine")]
     public async Task<ActionResult<List<HolidayRequestDto>>> GetMine()

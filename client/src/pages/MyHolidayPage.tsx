@@ -17,6 +17,7 @@ const balance = {
 // Shown when a filter has no requests, so the user knows why the list is empty
 const emptyText: Record<RequestFilter, string> = {
     upcoming: 'You have no upcoming holiday.',
+    pending: 'You have no requests waiting for approval.',
     past: 'You have no past holiday.',
     denied: 'None of your requests have been denied.',
     cancelled: 'You have not cancelled any requests.',
@@ -28,7 +29,6 @@ export default function MyHolidayPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [isPanelOpen, setIsPanelOpen] = useState(false)
-    // Upcoming holiday is shown first, as Business Esbjerg asked for
     const [filter, setFilter] = useState<RequestFilter>('upcoming')
 
     // Only the requests that match the chosen filter, already sorted
@@ -155,6 +155,8 @@ export default function MyHolidayPage() {
                     onClose={() => setIsPanelOpen(false)}
                     onSubmit={(request) => {
                         setRequests((prev) => [...prev, request])
+                        // A new request is pending, so show that list right away
+                        setFilter('pending')
                         setIsPanelOpen(false)
                     }}
                 />

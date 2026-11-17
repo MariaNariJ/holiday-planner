@@ -23,8 +23,12 @@ const all = [endsToday, endedYesterday, pendingLater, approvedSoon, deniedLater,
 const ids = (list: HolidayRequest[]) => list.map((r) => r.id)
 
 describe('filterRequests', () => {
-    test('upcoming shows approved and pending holiday that has not ended, soonest first', () => {
-        expect(ids(filterRequests(all, 'upcoming', today))).toEqual(['endsToday', 'approvedSoon', 'pendingLater'])
+    test('upcoming shows only approved holiday that has not ended, soonest first', () => {
+        expect(ids(filterRequests(all, 'upcoming', today))).toEqual(['endsToday', 'approvedSoon'])
+    })
+
+    test('pending shows requests waiting for approval', () => {
+        expect(ids(filterRequests(all, 'pending', today))).toEqual(['pendingLater'])
     })
 
     // Boundary: the last day is today, so the holiday is still upcoming
@@ -37,8 +41,8 @@ describe('filterRequests', () => {
         expect(ids(filterRequests([endedYesterday], 'past', today))).toEqual(['endedYesterday'])
     })
 
-    test('denied and cancelled are hidden from upcoming', () => {
-        expect(filterRequests([deniedLater, cancelledLater], 'upcoming', today)).toEqual([])
+    test('pending, denied and cancelled are hidden from upcoming', () => {
+        expect(filterRequests([pendingLater, deniedLater, cancelledLater], 'upcoming', today)).toEqual([])
     })
 
     test('denied and cancelled filters only show that status', () => {

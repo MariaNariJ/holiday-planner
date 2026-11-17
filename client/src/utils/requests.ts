@@ -1,10 +1,11 @@
 ﻿import type { HolidayRequest } from '../types'
 
-export type RequestFilter = 'upcoming' | 'past' | 'denied' | 'cancelled' | 'all'
+export type RequestFilter = 'upcoming' | 'pending' | 'past' | 'denied' | 'cancelled' | 'all'
 
 // Text on the filter buttons, in the order they are shown
 export const filterLabels: Record<RequestFilter, string> = {
     upcoming: 'Upcoming',
+    pending: 'Pending',
     past: 'Past',
     denied: 'Denied',
     cancelled: 'Cancelled',
@@ -25,9 +26,10 @@ export function filterRequests(requests: HolidayRequest[], filter: RequestFilter
     const matches = requests.filter((r) => {
         switch (filter) {
             case 'upcoming':
-                return (r.status === 'approved' || r.status === 'pending') && r.toDate >= today
+                return r.status === 'approved' && r.toDate >= today
             case 'past':
                 return r.status === 'approved' && r.toDate < today
+            case 'pending':
             case 'denied':
             case 'cancelled':
                 return r.status === filter
@@ -36,8 +38,8 @@ export function filterRequests(requests: HolidayRequest[], filter: RequestFilter
         }
     })
 
-    // Upcoming: the next holiday first. Everything else: newest first.
-    return filter === 'upcoming'
+    // Upcoming and pending: the next holiday first. Everything else: newest first.
+    return filter === 'upcoming' || filter === 'pending'
         ? matches.sort((a, b) => a.fromDate.localeCompare(b.fromDate))
         : matches.sort((a, b) => b.fromDate.localeCompare(a.fromDate))
 }

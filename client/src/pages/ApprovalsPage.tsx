@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { Fragment, useEffect, useState } from 'react'
 import StatusBadge from '../components/StatusBadge'
 import type { Approval } from '../types'
 import { api, toApproval } from '../api/client'
@@ -21,6 +21,8 @@ export default function ApprovalsPage() {
     const { refreshPendingCount } = useOutletContext<LayoutContext>()
     // The tab the rows on screen belong to; changes only when its data has arrived
     const [shownTab, setShownTab] = useState<Tab>('pending')
+    // Which request's comment is folded out; only one at a time
+    const [openCommentId, setOpenCommentId] = useState<string | null>(null)
 
     // Switching tab starts a new load, so we set loading here instead of in the effect
     function changeTab(next: Tab) {
@@ -28,6 +30,7 @@ export default function ApprovalsPage() {
         setTab(next)
         setIsLoading(true)
         setError(null)
+        setOpenCommentId(null)
     }
     // Load the requests for the chosen tab every time the tab changes.
     useEffect(() => {
@@ -79,12 +82,18 @@ export default function ApprovalsPage() {
             refreshPendingCount()
         }
     }
-
     // Pending: oldest first, so the longest-waiting requests are on top.
     // Handled: keep the server's order.
     const sorted = shownTab === 'pending'
         ? [...requests].sort((a, b) => a.fromDate.localeCompare(b.fromDate))
         : requests
+    
+    // The folded-out row spans every column; Handled has one more (Decided)
+    const columnCount = shownTab === 'handled' ? 6 : 5
+
+    function toggleComment(id: string) {
+        setOpenCommentId((prev) => (prev === id ? null : id))
+    }
 
     return (
         <>
@@ -142,40 +151,64 @@ export default function ApprovalsPage() {
                             </thead>
                             <tbody>
                             {sorted.map((r) => (
-                                <tr key={r.id}>
-                                    <td>
-                                        <span className={styles.name}>{r.employeeName}</span>
-                                        {r.comment && <span className={styles.comment}>{r.comment}</span>}
-                                    </td>
-                                    <td>{formatDateRange(r.fromDate, r.toDate)}</td>
-                                    <td>{accountLabel[r.account]}</td>
-                                    <td>{r.hours.toFixed(1)} h</td>
-                                    {shownTab === 'handled' && <td>{r.decidedAt ? formatDate(r.decidedAt) : '–'}</td>}
-                                    <td>
-                                        {shownTab === 'pending' ? (
-                                            <div className={styles.actions}>
+                                // Fragment lets one request render two rows: the request and its comment
+                                <Fragment key={r.id}>
+                                    <tr>
+                                        <td>
+                                            <span className={styles.name}>{r.employeeName}</span>
+                                            {r.comment && (
                                                 <button
                                                     type="button"
-                                                    className={styles.approve}
-                                                    disabled={busyId === r.id || isLoading}
-                                                    onClick={() => decide(r, 'approve')}
+                                                    className={styles.noteButton}
+                                                    aria-expanded={openCommentId === r.id}
+                                                    onClick={() => toggleComment(r.id)}
                                                 >
-                                                    Approve
+                                                    <svg className={styles.noteIcon} viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M4 5h16v11H9l-5 4z" />
+                                                    </svg>
+                                                    {openCommentId === r.id ? 'Hide comment' : 'Show comment'}
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    className={styles.deny}
-                                                    disabled={busyId === r.id || isLoading}
-                                                    onClick={() => decide(r, 'deny')}
-                                                >
-                                                    Deny
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <StatusBadge status={r.status} />
-                                        )}
-                                    </td>
-                                </tr>
+                                            )}
+                                        </td>
+                                        <td>{formatDateRange(r.fromDate, r.toDate)}</td>
+                                        <td>{accountLabel[r.account]}</td>
+                                        <td>{r.hours.toFixed(2)} h</td>
+                                        {shownTab === 'handled' && <td>{r.decidedAt ? formatDate(r.decidedAt) : '–'}</td>}
+                                        <td>
+                                            {shownTab === 'pending' ? (
+                                                <div className={styles.actions}>
+                                                    <button
+                                                        type="button"
+                                                        className={styles.approve}
+                                                        disabled={busyId === r.id || isLoading}
+                                                        onClick={() => decide(r, 'approve')}
+                                                    >
+                                                        Approve
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className={styles.deny}
+                                                        disabled={busyId === r.id || isLoading}
+                                                        onClick={() => decide(r, 'deny')}
+                                                    >
+                                                        Deny
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <StatusBadge status={r.status} />
+                                            )}
+                                        </td>
+                                    </tr>
+
+                                    {/* The comment row, only while it is folded out */}
+                                    {openCommentId === r.id && r.comment && (
+                                        <tr className={styles.noteRow}>
+                                            <td colSpan={columnCount}>
+                                                <p className={styles.note}>{r.comment}</p>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </Fragment>
                             ))}
                             </tbody>
                         </table>

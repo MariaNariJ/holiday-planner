@@ -23,6 +23,9 @@ export default function ApprovalsPage() {
     const [shownTab, setShownTab] = useState<Tab>('pending')
     // Which request's comment is folded out; only one at a time
     const [openCommentId, setOpenCommentId] = useState<string | null>(null)
+    // Which request is being denied right now, and the reason being typed
+    const [denyingId, setDenyingId] = useState<string | null>(null)
+    const [reason, setReason] = useState('')
 
     // Switching tab starts a new load, so we set loading here instead of in the effect
     function changeTab(next: Tab) {
@@ -31,6 +34,7 @@ export default function ApprovalsPage() {
         setIsLoading(true)
         setError(null)
         setOpenCommentId(null)
+        setDenyingId(null)
     }
     // Load the requests for the chosen tab every time the tab changes.
     useEffect(() => {
@@ -60,27 +64,31 @@ export default function ApprovalsPage() {
             ignore = true
         }
     }, [tab])
-    async function decide(request: Approval, decision: Decision) {
-        if (decision === 'deny' && !window.confirm(`Deny ${request.employeeName}'s request?`)) return
-
+    async function decide(request: Approval, decision: Decision, _denyReason?: string) {
         setBusyId(request.id)
         setError(null)
 
         try {
             if (decision === 'approve') await api.api.approvalsApprove(request.id)
+            // TODO: send denyReason when the backend from #37 accepts it
             else await api.api.approvalsDeny(request.id)
 
             // The request is no longer pending, so it leaves this list.
             setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } catch {
-            // 404 or 409: someone else may have handled or cancelled it. Reload to show the truth.
+            // 404 or 409: someone else may have handled or cancelled it.
             setError('Could not save the decision. The request may already be handled or cancelled.')
             setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } finally {
             setBusyId(null)
-            // The sidebar count changes after every decision
+            setDenyingId(null)
             refreshPendingCount()
         }
+    }
+    // Opens the deny row under a request with an empty reason; clicking again closes it
+    function startDeny(id: string) {
+        setDenyingId((prev) => (prev === id ? null : id))
+        setReason('')
     }
     // Pending: oldest first, so the longest-waiting requests are on top.
     // Handled: keep the server's order.
@@ -189,7 +197,8 @@ export default function ApprovalsPage() {
                                                         type="button"
                                                         className={styles.deny}
                                                         disabled={busyId === r.id || isLoading}
-                                                        onClick={() => decide(r, 'deny')}
+                                                        aria-expanded={denyingId === r.id}
+                                                        onClick={() => startDeny(r.id)}
                                                     >
                                                         Deny
                                                     </button>
@@ -205,6 +214,50 @@ export default function ApprovalsPage() {
                                         <tr className={styles.noteRow}>
                                             <td colSpan={columnCount}>
                                                 <p className={styles.note}>{r.comment}</p>
+                                            </td>
+                                        </tr>
+                                    )}
+
+                                    {/* The deny row, where the accountant can give a reason */}
+                                    {denyingId === r.id && (
+                                        <tr className={styles.noteRow}>
+                                            <td colSpan={columnCount}>
+                                                <form
+                                                    className={styles.denyForm}
+                                                    onSubmit={(e) => {
+                                                        e.preventDefault()
+                                                        // An empty or whitespace-only reason counts as no reason
+                                                        decide(r, 'deny', reason.trim() || undefined)
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Escape') setDenyingId(null)
+                                                    }}
+                                                >
+                                                    <label className={styles.denyLabel} htmlFor={`reason-${r.id}`}>
+                                                        Reason for denying (optional)
+                                                    </label>
+                                                    <textarea
+                                                        id={`reason-${r.id}`}
+                                                        className={styles.denyInput}
+                                                        value={reason}
+                                                        maxLength={500}
+                                                        rows={3}
+                                                        onChange={(e) => setReason(e.target.value)}
+                                                        aria-describedby={`reason-hint-${r.id}`}
+                                                        autoFocus
+                                                    />
+                                                    <p id={`reason-hint-${r.id}`} className={styles.denyHint}>
+                                                        {reason.length} / 500 · {r.employeeName} will see this reason.
+                                                    </p>
+                                                    <div className={styles.actions}>
+                                                        <button type="submit" className={styles.denyConfirm} disabled={busyId === r.id}>
+                                                            {busyId === r.id ? 'Denying…' : 'Deny request'}
+                                                        </button>
+                                                        <button type="button" className={styles.cancelDeny} onClick={() => setDenyingId(null)}>
+                                                            Cancel
+                                                        </button>
+                                                    </div>
+                                                </form>
                                             </td>
                                         </tr>
                                     )}

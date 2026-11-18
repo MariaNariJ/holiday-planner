@@ -164,3 +164,58 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+/* The deny row: reason field and buttons */
+.denyForm {
+    display: grid;
+    gap: 8px;
+    max-width: 60ch;
+    padding-left: 12px;
+    border-left: 3px solid #9b1c1c;
+    border-radius: 0;
+}
+
+.denyLabel {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.denyInput {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    resize: vertical;
+}
+.denyInput:focus-visible { outline: 3px solid var(--rust); outline-offset: 1px; }
+
+.denyHint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.denyConfirm,
+.cancelDeny {
+    padding: 4px 14px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Filled red, because this is the action that actually denies */
+.denyConfirm {
+    border: none;
+    background: #9b1c1c;
+    color: #fff;
+}
+
+.cancelDeny {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+}
+
+.denyConfirm:disabled { opacity: 0.6; cursor: default; }

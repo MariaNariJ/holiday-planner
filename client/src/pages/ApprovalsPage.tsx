@@ -65,7 +65,7 @@ export default function ApprovalsPage() {
 
         try {
             if (decision === 'approve') await api.api.approvalsApprove(request.id)
-            else await api.api.approvalsDeny(request.id)
+            else await api.api.approvalsDeny(request.id, {})
 
             // The request is no longer pending, so it leaves this list.
             setRequests((prev) => prev.filter((r) => r.id !== request.id))

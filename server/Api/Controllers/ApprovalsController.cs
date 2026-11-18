@@ -50,7 +50,7 @@ public class ApprovalsController(AppDataConnection db) : ControllerBase
         var requests = await ordered
             .Select(x => new ApprovalDto(
                 x.r.Id, x.u.FullName, x.r.Account, x.r.FromDate, x.r.ToDate, x.r.Hours, x.r.Status,
-                x.r.Comment, x.r.DecidedAt))
+                x.r.Comment, x.r.DecidedAt, x.r.DecisionComment))
             .ToListAsync();
 
         return Ok(requests);
@@ -63,14 +63,26 @@ public class ApprovalsController(AppDataConnection db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> Approve(Guid id) => Decide(id, "approved");
 
-    // POST api/approvals/{id}/deny
+    // POST api/approvals/{id}/deny   (optional body: { "comment": "reason" })
     [HttpPost("{id:guid}/deny")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<IActionResult> Deny(Guid id) => Decide(id, "denied");
+    public async Task<IActionResult> Deny(Guid id, [FromBody] DenyRequestDto? request = null)
+    {
+        // An empty or whitespace-only reason counts as "no reason".
+        var reason = request?.Comment?.Trim();
+        if (string.IsNullOrEmpty(reason))
+            reason = null;
 
-    private async Task<IActionResult> Decide(Guid id, string newStatus)
+        if (reason is { Length: > 500 })
+            return BadRequest("The reason can be at most 500 characters.");
+
+        return await Decide(id, "denied", reason);
+    }
+
+    private async Task<IActionResult> Decide(Guid id, string newStatus, string? decisionComment = null)
     {
         var request = await db.HolidayRequests.FirstOrDefaultAsync(r => r.Id == id);
 
@@ -84,6 +96,7 @@ public class ApprovalsController(AppDataConnection db) : ControllerBase
         request.Status = newStatus;
         request.DecidedBy = CurrentAccountingUserId;
         request.DecidedAt = DateTime.UtcNow;
+        request.DecisionComment = decisionComment;
         await db.UpdateAsync(request);
 
         return NoContent();

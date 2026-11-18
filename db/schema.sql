@@ -23,6 +23,7 @@ CREATE TABLE holiday_requests (
                                   comment      text,
                                   decided_by   uuid REFERENCES users(id),
                                   decided_at   timestamptz,
+                                  decision_comment text,
                                   created_at   timestamptz NOT NULL DEFAULT now(),
                                   CHECK (to_date >= from_date)
 );

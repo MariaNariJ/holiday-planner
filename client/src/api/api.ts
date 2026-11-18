@@ -69,6 +69,7 @@ export interface HolidayRequestDto {
   hours: number;
   /** @minLength 1 */
   status: string;
+  comment?: string | null;
   decisionComment?: string | null;
 }
 

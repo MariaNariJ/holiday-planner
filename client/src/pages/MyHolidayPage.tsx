@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { Fragment, useEffect, useState } from 'react'
 import BalanceCard from '../components/BalanceCard'
 import StatusBadge from '../components/StatusBadge'
 import NewRequestPanel from '../components/NewRequestPanel'
@@ -8,13 +8,13 @@ import { filterLabels, filterRequests, todayIso, type RequestFilter } from '../u
 import { api, toHolidayRequest } from '../api/client'
 import styles from '../styles/MyHolidayPage.module.css'
 
-// TODO: Replace with the real balance when "See my holiday balance" is built.
+// TODO: real balance (#8)
 const balance = {
     weeks15Hours: 38.3,
     week6Hours: 14.5,
 }
 
-// Shown when a filter has no requests, so the user knows why the list is empty
+// Text when a filter is empty
 const emptyText: Record<RequestFilter, string> = {
     upcoming: 'You have no upcoming holiday.',
     pending: 'You have no requests waiting for approval.',
@@ -30,11 +30,13 @@ export default function MyHolidayPage() {
     const [error, setError] = useState<string | null>(null)
     const [isPanelOpen, setIsPanelOpen] = useState(false)
     const [filter, setFilter] = useState<RequestFilter>('upcoming')
+    // Open details row
+    const [openDetailsId, setOpenDetailsId] = useState<string | null>(null)
 
-    // Only the requests that match the chosen filter, already sorted
+    // Requests for the filter
     const shown = filterRequests(requests, filter, todayIso())
 
-    // Load my requests from the API when the page opens.
+    // Load my requests
     useEffect(() => {
         api.api
             .holidayRequestsGetMine()
@@ -48,13 +50,29 @@ export default function MyHolidayPage() {
 
         try {
             await api.api.holidayRequestsCancel(id)
-            // Only update the list after the server has accepted the cancel.
+            // Update after the server says ok
             setRequests((prev) =>
                 prev.map((r) => (r.id === id ? { ...r, status: 'cancelled' } : r)),
             )
         } catch {
             window.alert('Could not cancel the request. It may already have been handled by accounting.')
         }
+    }
+
+    // Switch filter
+    function changeFilter(next: RequestFilter) {
+        setFilter(next)
+        setOpenDetailsId(null)
+    }
+
+    // Open or close the details row
+    function toggleDetails(id: string) {
+        setOpenDetailsId((prev) => (prev === id ? null : id))
+    }
+
+    // Has a comment or a reason
+    function hasNotes(r: HolidayRequest) {
+        return Boolean(r.comment || r.decisionComment)
     }
 
     return (
@@ -86,7 +104,7 @@ export default function MyHolidayPage() {
             <section className={styles.section}>
                 <h2>My requests</h2>
 
-                {/* Filter buttons; aria-pressed tells screen readers which one is chosen */}
+                {/* Filter buttons */}
                 <div className={styles.filters} role="group" aria-label="Filter requests">
                     {(Object.keys(filterLabels) as RequestFilter[]).map((key) => (
                         <button
@@ -94,7 +112,7 @@ export default function MyHolidayPage() {
                             type="button"
                             className={filter === key ? styles.filterActive : styles.filter}
                             aria-pressed={filter === key}
-                            onClick={() => setFilter(key)}
+                            onClick={() => changeFilter(key)}
                         >
                             {filterLabels[key]}
                         </button>
@@ -106,7 +124,6 @@ export default function MyHolidayPage() {
                 ) : error ? (
                     <p className={styles.empty} role="alert">{error}</p>
                 ) : shown.length === 0 ? (
-                    // No requests at all, or none for this filter
                     <p className={styles.empty}>
                         {requests.length === 0 ? emptyText.all : emptyText[filter]}
                     </p>
@@ -115,33 +132,76 @@ export default function MyHolidayPage() {
                         <table className={styles.table}>
                             <thead>
                             <tr>
-                                <th scope="col" className={styles.colDates}>Dates</th>
-                                <th scope="col" className={styles.colType}>Type</th>
-                                <th scope="col" className={styles.colHours}>Hours</th>
-                                <th scope="col" className={styles.colStatus}>Status</th>
+                                <th scope="col">Dates</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Hours</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" className={styles.colDetails}>
+                                    <span className={styles.srOnly}>Details</span>
+                                </th>
                             </tr>
                             </thead>
                             <tbody>
                             {shown.map((r) => (
-                                <tr key={r.id}>
-                                    <td>{formatDateRange(r.fromDate, r.toDate)}</td>
-                                    <td>{accountLabel[r.account]}</td>
-                                    <td>{r.hours.toFixed(2)} h</td>
-                                    <td>
-                                        <div className={styles.statusCell}>
-                                            <StatusBadge status={r.status} />
-                                            {r.status === 'pending' && (
+                                // Request and its details
+                                <Fragment key={r.id}>
+                                    <tr>
+                                        <td>{formatDateRange(r.fromDate, r.toDate)}</td>
+                                        <td>{accountLabel[r.account]}</td>
+                                        <td>{r.hours.toFixed(2)} h</td>
+                                        <td>
+                                            <div className={styles.statusCell}>
+                                                <StatusBadge status={r.status} />
+                                                {r.status === 'pending' && (
+                                                    <button
+                                                        type="button"
+                                                        className={styles.cancelButton}
+                                                        onClick={() => cancelRequest(r.id)}
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {hasNotes(r) && (
                                                 <button
                                                     type="button"
-                                                    className={styles.cancelButton}
-                                                    onClick={() => cancelRequest(r.id)}
+                                                    className={styles.detailsButton}
+                                                    aria-expanded={openDetailsId === r.id}
+                                                    aria-label={openDetailsId === r.id ? 'Hide details' : 'Show details'}
+                                                    onClick={() => toggleDetails(r.id)}
                                                 >
-                                                    Cancel
+                                                    <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M6 9l6 6 6-6" />
+                                                    </svg>
                                                 </button>
                                             )}
-                                        </div>
-                                    </td>
-                                </tr>
+                                        </td>
+                                    </tr>
+
+                                    {/* Comment and reason */}
+                                    {openDetailsId === r.id && (
+                                        <tr className={styles.detailsRow}>
+                                            <td colSpan={5}>
+                                                <div className={styles.details}>
+                                                    {r.comment && (
+                                                        <div className={styles.commentBox}>
+                                                            <p className={styles.boxLabel}>Your comment</p>
+                                                            <p className={styles.boxText}>{r.comment}</p>
+                                                        </div>
+                                                    )}
+                                                    {r.decisionComment && (
+                                                        <div className={styles.reasonBox}>
+                                                            <p className={styles.boxLabel}>Reason for denying</p>
+                                                            <p className={styles.boxText}>{r.decisionComment}</p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </Fragment>
                             ))}
                             </tbody>
                         </table>
@@ -155,8 +215,8 @@ export default function MyHolidayPage() {
                     onClose={() => setIsPanelOpen(false)}
                     onSubmit={(request) => {
                         setRequests((prev) => [...prev, request])
-                        // A new request is pending, so show that list right away
-                        setFilter('pending')
+                        // Show the new request
+                        changeFilter('pending')
                         setIsPanelOpen(false)
                     }}
                 />

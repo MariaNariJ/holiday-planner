@@ -22,6 +22,7 @@ export function toHolidayRequest(dto: HolidayRequestDto): HolidayRequest {
         ...dto,
         account: dto.account as Account,
         status: dto.status as RequestStatus,
+        comment: dto.comment ?? null, // undefined becomes null
         decisionComment: dto.decisionComment ?? null,
     }
 }

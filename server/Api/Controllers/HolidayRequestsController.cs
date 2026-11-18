@@ -26,7 +26,7 @@ public class HolidayRequestsController(AppDataConnection db) : ControllerBase
         var requests = await db.HolidayRequests
             .Where(r => r.UserId == CurrentUserId)
             .OrderByDescending(r => r.FromDate)
-            .Select(r => new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.DecisionComment))
+            .Select(r => new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment, r.DecisionComment))
             .ToListAsync();
 
         return Ok(requests);
@@ -76,7 +76,7 @@ public class HolidayRequestsController(AppDataConnection db) : ControllerBase
 
         await db.InsertAsync(request);
 
-        var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.DecisionComment);
+        var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.Comment, request.DecisionComment);
         return Created($"api/holiday-requests/{request.Id}", dto);
     }
     

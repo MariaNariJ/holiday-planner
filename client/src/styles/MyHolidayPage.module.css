@@ -51,11 +51,6 @@
     font-size: 15px;
 }
 
-.colDates   { width: 25%; }
-.colType    { width: 25%; }
-.colHours   { width: 25%; }
-.colStatus  { width: 25%; }
-
 .statusCell {
     display: flex;
     align-items: center;
@@ -136,4 +131,90 @@
 .filterActive:focus-visible {
     outline: 3px solid var(--rust);
     outline-offset: 2px;
+}
+/* Details button */
+.colDetails {
+    width: 64px;
+}
+
+.detailsButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--navy);
+    cursor: pointer;
+}
+.detailsButton:hover,
+.detailsButton[aria-expanded="true"] { background: var(--cream); }
+.detailsButton:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+
+.chevron {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s;
+}
+
+/* Arrow up when open */
+.detailsButton[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+/* Details row */
+.table .detailsRow td {
+    padding: 0 16px 16px;
+    border-top: none;
+}
+/* Boxes side by side */
+.details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.commentBox,
+.reasonBox {
+    flex: 1 1 220px;
+    max-width: 60ch;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 12px 14px;
+    border-radius: 0 8px 8px 0;
+}
+
+/* Employee comment */
+.commentBox {
+    background: var(--cream);
+    border-left: 3px solid var(--rust);
+}
+
+/* Deny reason */
+.reasonBox {
+    background: #fbe6e6;
+    border-left: 3px solid #9b1c1c;
+}
+
+.boxLabel {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+.reasonBox .boxLabel { color: #9b1c1c; }
+
+.boxText {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }

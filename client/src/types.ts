@@ -4,12 +4,14 @@ export type RequestStatus = 'pending' | 'approved' | 'denied' | 'cancelled'
 export type HolidayRequest = {
     id: string
     account: Account
-    fromDate: string   // "2026-12-29"
+    fromDate: string
     toDate: string
     hours: number
     status: RequestStatus
+    comment: string | null // employee comment
     decisionComment: string | null // deny reason
 }
+
 // A holiday request as accounting sees it, with the employee's name.
 export type Approval = {
     id: string

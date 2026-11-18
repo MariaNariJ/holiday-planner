@@ -26,6 +26,8 @@ export default function ApprovalsPage() {
     // Which request is being denied right now, and the reason being typed
     const [denyingId, setDenyingId] = useState<string | null>(null)
     const [reason, setReason] = useState('')
+    // Which deny reason is folded out
+    const [openReasonId, setOpenReasonId] = useState<string | null>(null)
 
     // Switching tab starts a new load, so we set loading here instead of in the effect
     function changeTab(next: Tab) {
@@ -35,6 +37,7 @@ export default function ApprovalsPage() {
         setError(null)
         setOpenCommentId(null)
         setDenyingId(null)
+        setOpenReasonId(null)
     }
     // Load the requests for the chosen tab every time the tab changes.
     useEffect(() => {
@@ -102,6 +105,9 @@ export default function ApprovalsPage() {
 
     function toggleComment(id: string) {
         setOpenCommentId((prev) => (prev === id ? null : id))
+    }
+    function toggleReason(id: string) {
+        setOpenReasonId((prev) => (prev === id ? null : id))
     }
 
     return (
@@ -205,7 +211,22 @@ export default function ApprovalsPage() {
                                                     </button>
                                                 </div>
                                             ) : (
-                                                <StatusBadge status={r.status} />
+                                                <div className={styles.statusCell}>
+                                                    <StatusBadge status={r.status} />
+                                                    {r.decisionComment && (
+                                                        <button
+                                                            type="button"
+                                                            className={styles.noteButton}
+                                                            aria-expanded={openReasonId === r.id}
+                                                            onClick={() => toggleReason(r.id)}
+                                                        >
+                                                            <svg className={styles.noteIcon} viewBox="0 0 24 24" aria-hidden="true">
+                                                                <path d="M4 5h16v11H9l-5 4z" />
+                                                            </svg>
+                                                            {openReasonId === r.id ? 'Hide reason' : 'Show reason'}
+                                                        </button>
+                                                    )}
+                                                </div>
                                             )}
                                         </td>
                                     </tr>
@@ -215,6 +236,17 @@ export default function ApprovalsPage() {
                                         <tr className={styles.noteRow}>
                                             <td colSpan={columnCount}>
                                                 <p className={styles.note}>{r.comment}</p>
+                                            </td>
+                                        </tr>
+                                    )}
+
+                                    {/* Deny reason, only while folded out */}
+                                    {openReasonId === r.id && r.decisionComment && (
+                                        <tr className={styles.noteRow}>
+                                            <td colSpan={columnCount}>
+                                                <p className={`${styles.note} ${styles.reason}`}>
+                                                    <span className={styles.noteLabel}>Reason for denying:</span> {r.decisionComment}
+                                                </p>
                                             </td>
                                         </tr>
                                     )}

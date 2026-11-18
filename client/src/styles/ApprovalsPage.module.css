@@ -219,3 +219,20 @@
 }
 
 .denyConfirm:disabled { opacity: 0.6; cursor: default; }
+
+/* Badge with the reason link under it */
+.statusCell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* Red line, so a deny reason looks different from the employee's comment */
+.table .reason {
+    border-left-color: #9b1c1c;
+}
+
+.noteLabel {
+    font-weight: 600;
+    color: var(--muted);
+}

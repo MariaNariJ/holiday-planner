@@ -64,14 +64,15 @@ export default function ApprovalsPage() {
             ignore = true
         }
     }, [tab])
-    async function decide(request: Approval, decision: Decision, _denyReason?: string) {
+    
+    async function decide(request: Approval, decision: Decision, denyReason?: string) {
         setBusyId(request.id)
         setError(null)
 
         try {
             if (decision === 'approve') await api.api.approvalsApprove(request.id)
-            // TODO: send denyReason when the backend from #37 accepts it
-            else await api.api.approvalsDeny(request.id)
+            // The reason is optional; undefined means no reason
+            else await api.api.approvalsDeny(request.id, { comment: denyReason })
 
             // The request is no longer pending, so it leaves this list.
             setRequests((prev) => prev.filter((r) => r.id !== request.id))

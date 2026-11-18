@@ -31,6 +31,7 @@ export interface ApprovalDto {
   comment?: string | null;
   /** @format date-time */
   decidedAt?: string | null;
+  decisionComment?: string | null;
 }
 
 export interface ProblemDetails {
@@ -41,6 +42,10 @@ export interface ProblemDetails {
   detail?: string | null;
   instance?: string | null;
   [key: string]: any;
+}
+
+export interface DenyRequestDto {
+  comment?: string | null;
 }
 
 export interface LoginRequest {
@@ -64,6 +69,7 @@ export interface HolidayRequestDto {
   hours: number;
   /** @minLength 1 */
   status: string;
+  decisionComment?: string | null;
 }
 
 export interface CreateHolidayRequestDto {
@@ -403,10 +409,16 @@ export class Api<
      * @name ApprovalsDeny
      * @request POST:/api/approvals/{id}/deny
      */
-    approvalsDeny: (id: string, params: RequestParams = {}) =>
+    approvalsDeny: (
+      id: string,
+      data: DenyRequestDto,
+      params: RequestParams = {},
+    ) =>
       this.request<void, ProblemDetails>({
         path: `/api/approvals/${id}/deny`,
         method: "POST",
+        body: data,
+        type: ContentType.Json,
         ...params,
       }),
 

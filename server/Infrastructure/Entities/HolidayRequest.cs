@@ -34,7 +34,10 @@ public class HolidayRequest
 
     [Column("decided_at")]
     public DateTime? DecidedAt { get; set; }
-
+    
+    [Column("decision_comment")]
+    public string? DecisionComment { get; set; }
+    
     [Column("created_at", SkipOnInsert = true, SkipOnUpdate = true)]
     public DateTime CreatedAt { get; set; }
 }

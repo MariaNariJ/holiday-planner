@@ -100,3 +100,40 @@
 }
 
 .empty { color: var(--muted); margin: 8px 0 0; }
+
+/* Filter buttons above the table */
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.filter,
+.filterActive {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    color: var(--text);
+    cursor: pointer;
+}
+.filter:hover { background: var(--cream); }
+
+/* The chosen filter is filled, like "+ New request" */
+.filterActive {
+    border-color: var(--navy);
+    background: var(--navy);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.filter:focus-visible,
+.filterActive:focus-visible {
+    outline: 3px solid var(--rust);
+    outline-offset: 2px;
+}

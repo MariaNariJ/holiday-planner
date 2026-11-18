@@ -9,4 +9,5 @@ public record HolidayRequestDto(
     [property: Required] DateOnly FromDate,
     [property: Required] DateOnly ToDate,
     [property: Required] decimal Hours,
-    [property: Required] string Status);
+    [property: Required] string Status,
+    string? DecisionComment);

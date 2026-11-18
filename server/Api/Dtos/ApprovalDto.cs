@@ -11,4 +11,6 @@ public record ApprovalDto(
     [property: Required] decimal Hours,
     [property: Required] string Status,
     string? Comment,
-    DateTime? DecidedAt);
+    DateTime? DecidedAt,
+    string? DecisionComment);
+    

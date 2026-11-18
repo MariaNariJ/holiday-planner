@@ -1,0 +1,45 @@
+﻿import type { HolidayRequest } from '../types'
+
+export type RequestFilter = 'upcoming' | 'pending' | 'past' | 'denied' | 'cancelled' | 'all'
+
+// Text on the filter buttons, in the order they are shown
+export const filterLabels: Record<RequestFilter, string> = {
+    upcoming: 'Upcoming',
+    pending: 'Pending',
+    past: 'Past',
+    denied: 'Denied',
+    cancelled: 'Cancelled',
+    all: 'All',
+}
+
+// Today as "yyyy-mm-dd" in local time, the same format as the request dates
+export function todayIso(): string {
+    const now = new Date()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+    return `${now.getFullYear()}-${month}-${day}`
+}
+
+// Returns the requests that match the filter, sorted for that filter
+export function filterRequests(requests: HolidayRequest[], filter: RequestFilter, today: string): HolidayRequest[] {
+    // "yyyy-mm-dd" strings sort the same way as the dates, so we can compare them directly
+    const matches = requests.filter((r) => {
+        switch (filter) {
+            case 'upcoming':
+                return r.status === 'approved' && r.toDate >= today
+            case 'past':
+                return r.status === 'approved' && r.toDate < today
+            case 'pending':
+            case 'denied':
+            case 'cancelled':
+                return r.status === filter
+            case 'all':
+                return true
+        }
+    })
+
+    // Upcoming and pending: the next holiday first. Everything else: newest first.
+    return filter === 'upcoming' || filter === 'pending'
+        ? matches.sort((a, b) => a.fromDate.localeCompare(b.fromDate))
+        : matches.sort((a, b) => b.fromDate.localeCompare(a.fromDate))
+}

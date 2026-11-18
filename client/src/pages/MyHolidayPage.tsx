@@ -4,6 +4,7 @@ import StatusBadge from '../components/StatusBadge'
 import NewRequestPanel from '../components/NewRequestPanel'
 import type { HolidayRequest } from '../types'
 import { accountLabel, formatDateRange } from '../utils/format'
+import { filterLabels, filterRequests, todayIso, type RequestFilter } from '../utils/requests'
 import { api, toHolidayRequest } from '../api/client'
 import styles from '../styles/MyHolidayPage.module.css'
 
@@ -13,14 +14,25 @@ const balance = {
     week6Hours: 14.5,
 }
 
+// Shown when a filter has no requests, so the user knows why the list is empty
+const emptyText: Record<RequestFilter, string> = {
+    upcoming: 'You have no upcoming holiday.',
+    pending: 'You have no requests waiting for approval.',
+    past: 'You have no past holiday.',
+    denied: 'None of your requests have been denied.',
+    cancelled: 'You have not cancelled any requests.',
+    all: "You haven't requested any holiday yet.",
+}
+
 export default function MyHolidayPage() {
     const [requests, setRequests] = useState<HolidayRequest[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [isPanelOpen, setIsPanelOpen] = useState(false)
+    const [filter, setFilter] = useState<RequestFilter>('upcoming')
 
-    // Newest dates first
-    const sorted = [...requests].sort((a, b) => b.fromDate.localeCompare(a.fromDate))
+    // Only the requests that match the chosen filter, already sorted
+    const shown = filterRequests(requests, filter, todayIso())
 
     // Load my requests from the API when the page opens.
     useEffect(() => {
@@ -74,12 +86,30 @@ export default function MyHolidayPage() {
             <section className={styles.section}>
                 <h2>My requests</h2>
 
+                {/* Filter buttons; aria-pressed tells screen readers which one is chosen */}
+                <div className={styles.filters} role="group" aria-label="Filter requests">
+                    {(Object.keys(filterLabels) as RequestFilter[]).map((key) => (
+                        <button
+                            key={key}
+                            type="button"
+                            className={filter === key ? styles.filterActive : styles.filter}
+                            aria-pressed={filter === key}
+                            onClick={() => setFilter(key)}
+                        >
+                            {filterLabels[key]}
+                        </button>
+                    ))}
+                </div>
+
                 {isLoading ? (
                     <p className={styles.empty}>Loading…</p>
                 ) : error ? (
                     <p className={styles.empty} role="alert">{error}</p>
-                ) : sorted.length === 0 ? (
-                    <p className={styles.empty}>You haven't requested any holiday yet.</p>
+                ) : shown.length === 0 ? (
+                    // No requests at all, or none for this filter
+                    <p className={styles.empty}>
+                        {requests.length === 0 ? emptyText.all : emptyText[filter]}
+                    </p>
                 ) : (
                     <div className={styles.tableWrap}>
                         <table className={styles.table}>
@@ -92,11 +122,11 @@ export default function MyHolidayPage() {
                             </tr>
                             </thead>
                             <tbody>
-                            {sorted.map((r) => (
+                            {shown.map((r) => (
                                 <tr key={r.id}>
                                     <td>{formatDateRange(r.fromDate, r.toDate)}</td>
                                     <td>{accountLabel[r.account]}</td>
-                                    <td>{r.hours.toFixed(1)} h</td>
+                                    <td>{r.hours.toFixed(2)} h</td>
                                     <td>
                                         <div className={styles.statusCell}>
                                             <StatusBadge status={r.status} />
@@ -125,6 +155,8 @@ export default function MyHolidayPage() {
                     onClose={() => setIsPanelOpen(false)}
                     onSubmit={(request) => {
                         setRequests((prev) => [...prev, request])
+                        // A new request is pending, so show that list right away
+                        setFilter('pending')
                         setIsPanelOpen(false)
                     }}
                 />

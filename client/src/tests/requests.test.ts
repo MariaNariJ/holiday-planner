@@ -7,7 +7,7 @@ const today = '2026-11-17'
 
 // Builds a request; only the fields the filter looks at are different between tests
 function makeRequest(id: string, status: RequestStatus, fromDate: string, toDate: string): HolidayRequest {
-    return { id, account: 'weeks_1_5', fromDate, toDate, hours: 7.5, status }
+    return { id, account: 'weeks_1_5', fromDate, toDate, hours: 7.5, status, decisionComment: null }
 }
 
 const endsToday = makeRequest('endsToday', 'approved', '2026-11-16', '2026-11-17')

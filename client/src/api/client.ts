@@ -16,12 +16,17 @@ export const api = new Api({
     }
 })
 
-// The server only sends these values (the database checks them), so it is safe to narrow the types.
+// Narrows account and status to our own types
 export function toHolidayRequest(dto: HolidayRequestDto): HolidayRequest {
-    return { ...dto, account: dto.account as Account, status: dto.status as RequestStatus }
+    return {
+        ...dto,
+        account: dto.account as Account,
+        status: dto.status as RequestStatus,
+        decisionComment: dto.decisionComment ?? null,
+    }
 }
 
-// Same idea as above; comment and decidedAt can be missing, so they become null.
+// Missing optional fields become null
 export function toApproval(dto: ApprovalDto): Approval {
     return {
         ...dto,
@@ -29,6 +34,7 @@ export function toApproval(dto: ApprovalDto): Approval {
         status: dto.status as RequestStatus,
         comment: dto.comment ?? null,
         decidedAt: dto.decidedAt ?? null,
+        decisionComment: dto.decisionComment ?? null,
     }
 }
 

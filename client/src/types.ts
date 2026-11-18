@@ -8,6 +8,7 @@ export type HolidayRequest = {
     toDate: string
     hours: number
     status: RequestStatus
+    decisionComment: string | null // deny reason
 }
 // A holiday request as accounting sees it, with the employee's name.
 export type Approval = {
@@ -20,7 +21,9 @@ export type Approval = {
     status: RequestStatus
     comment: string | null
     decidedAt: string | null // null while pending
+    decisionComment: string | null // deny reason
 }
+
 // Roles in the system
 export type Role = 'employee' | 'accounting'
 
@@ -37,4 +40,5 @@ export type Employee = {
 export type NewEmployee = Omit<Employee, 'id'> & {
     temporaryPassword: string
 }
+
 

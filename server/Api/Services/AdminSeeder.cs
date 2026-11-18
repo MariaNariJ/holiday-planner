@@ -1,4 +1,3 @@
-
 using Infrastructure;
 using Infrastructure.Entities;
 using LinqToDB;
@@ -13,62 +12,33 @@ public static class AdminSeeder
         PasswordService passwordService,
         IConfiguration configuration)
     {
-        // Seed accounting account
         var email = configuration["SeedAdmin:Email"];
         var password = configuration["SeedAdmin:Password"];
         var fullName = configuration["SeedAdmin:FullName"];
 
-        if (!string.IsNullOrWhiteSpace(email) &&
-            !string.IsNullOrWhiteSpace(password) &&
-            !string.IsNullOrWhiteSpace(fullName))
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(password) ||
+            string.IsNullOrWhiteSpace(fullName))
         {
-            var exists = await db.Users.AnyAsync(u => u.Email == email);
-
-            if (!exists)
-            {
-                var user = new User
-                {
-                    Id = Guid.NewGuid(),
-                    Email = email,
-                    FullName = fullName,
-                    Role = "accounting",
-                    EmploymentStart = DateOnly.FromDateTime(DateTime.UtcNow)
-                };
-
-                user.PasswordHash = passwordService.HashPassword(user, password);
-
-                await db.InsertAsync(user);
-            }
+            return;
         }
 
-        // Seed temporary test employee
-        var employeeEmail = configuration["SeedEmployee:Email"];
-        var employeePassword = configuration["SeedEmployee:Password"];
-        var employeeFullName = configuration["SeedEmployee:FullName"];
+        var exists = await db.Users.AnyAsync(u => u.Email == email);
 
-        if (!string.IsNullOrWhiteSpace(employeeEmail) &&
-            !string.IsNullOrWhiteSpace(employeePassword) &&
-            !string.IsNullOrWhiteSpace(employeeFullName))
+        if (exists)
+            return;
+
+        var user = new User
         {
-            var employeeExists = await db.Users.AnyAsync(
-                u => u.Email == employeeEmail);
+            Id = Guid.NewGuid(),
+            Email = email,
+            FullName = fullName,
+            Role = "accounting",
+            EmploymentStart = DateOnly.FromDateTime(DateTime.UtcNow)
+        };
 
-            if (!employeeExists)
-            {
-                var employee = new User
-                {
-                    Id = Guid.NewGuid(),
-                    Email = employeeEmail,
-                    FullName = employeeFullName,
-                    Role = "employee",
-                    EmploymentStart = DateOnly.FromDateTime(DateTime.UtcNow)
-                };
+        user.PasswordHash = passwordService.HashPassword(user, password);
 
-                employee.PasswordHash =
-                    passwordService.HashPassword(employee, employeePassword);
-
-                await db.InsertAsync(employee);
-            }
-        }
+        await db.InsertAsync(user);
     }
 }

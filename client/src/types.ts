@@ -4,11 +4,14 @@ export type RequestStatus = 'pending' | 'approved' | 'denied' | 'cancelled'
 export type HolidayRequest = {
     id: string
     account: Account
-    fromDate: string   // "2026-12-29"
+    fromDate: string
     toDate: string
     hours: number
     status: RequestStatus
+    comment: string | null // employee comment
+    decisionComment: string | null // deny reason
 }
+
 // A holiday request as accounting sees it, with the employee's name.
 export type Approval = {
     id: string
@@ -20,7 +23,9 @@ export type Approval = {
     status: RequestStatus
     comment: string | null
     decidedAt: string | null // null while pending
+    decisionComment: string | null // deny reason
 }
+
 // Roles in the system
 export type Role = 'employee' | 'accounting'
 
@@ -37,4 +42,5 @@ export type Employee = {
 export type NewEmployee = Omit<Employee, 'id'> & {
     temporaryPassword: string
 }
+
 

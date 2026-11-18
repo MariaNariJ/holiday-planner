@@ -1,11 +1,11 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { Fragment, useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import StatusBadge from '../components/StatusBadge'
+import type { LayoutContext } from '../components/Layout'
 import type { Approval } from '../types'
 import { api, toApproval } from '../api/client'
-import styles from '../styles/ApprovalsPage.module.css'
-import { useOutletContext } from 'react-router-dom'
-import type { LayoutContext } from '../components/Layout'
 import { accountLabel, formatDate, formatDateRange } from '../utils/format'
+import styles from '../styles/ApprovalsPage.module.css'
 
 type Tab = 'pending' | 'handled'
 type Decision = 'approve' | 'deny'
@@ -15,21 +15,29 @@ export default function ApprovalsPage() {
     const [requests, setRequests] = useState<Approval[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-    // Id of the request being approved or denied right now, so its buttons are disabled.
+    // Request being saved
     const [busyId, setBusyId] = useState<string | null>(null)
-    // Lets us update the pending count in the sidebar
+    // Pending count in the sidebar
     const { refreshPendingCount } = useOutletContext<LayoutContext>()
-    // The tab the rows on screen belong to; changes only when its data has arrived
+    // Tab shown in the table
     const [shownTab, setShownTab] = useState<Tab>('pending')
+    // Open details row
+    const [openDetailsId, setOpenDetailsId] = useState<string | null>(null)
+    // Deny form and its text
+    const [denyingId, setDenyingId] = useState<string | null>(null)
+    const [reason, setReason] = useState('')
 
-    // Switching tab starts a new load, so we set loading here instead of in the effect
+    // Switch tab
     function changeTab(next: Tab) {
         if (next === tab) return
         setTab(next)
         setIsLoading(true)
         setError(null)
+        setOpenDetailsId(null)
+        setDenyingId(null)
     }
-    // Load the requests for the chosen tab every time the tab changes.
+
+    // Load requests for the tab
     useEffect(() => {
         let ignore = false
 
@@ -37,13 +45,11 @@ export default function ApprovalsPage() {
             .approvalsGet({ status: tab })
             .then((res) => {
                 if (ignore) return
-                // Both updates happen in the same render, so rows and headers swap together
                 setRequests(res.data.map(toApproval))
                 setShownTab(tab)
             })
             .catch(() => {
                 if (ignore) return
-                // Clear old rows so we don't show the other tab's data under an error
                 setRequests([])
                 setShownTab(tab)
                 setError('Could not load requests. Try again later.')
@@ -52,45 +58,75 @@ export default function ApprovalsPage() {
                 if (!ignore) setIsLoading(false)
             })
 
-        // If the user switches tab before the answer arrives, ignore the old answer.
+        // Ignore old answers
         return () => {
             ignore = true
         }
     }, [tab])
-    async function decide(request: Approval, decision: Decision) {
-        if (decision === 'deny' && !window.confirm(`Deny ${request.employeeName}'s request?`)) return
 
+    async function decide(request: Approval, decision: Decision, denyReason?: string) {
         setBusyId(request.id)
         setError(null)
 
         try {
             if (decision === 'approve') await api.api.approvalsApprove(request.id)
-            else await api.api.approvalsDeny(request.id, {})
+            // undefined = no reason
+            else await api.api.approvalsDeny(request.id, { comment: denyReason })
 
-            // The request is no longer pending, so it leaves this list.
+            // Remove from the list
             setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } catch {
-            // 404 or 409: someone else may have handled or cancelled it. Reload to show the truth.
             setError('Could not save the decision. The request may already be handled or cancelled.')
             setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } finally {
             setBusyId(null)
-            // The sidebar count changes after every decision
+            setDenyingId(null)
+            setOpenDetailsId(null)
             refreshPendingCount()
         }
     }
 
-    // Pending: oldest first, so the longest-waiting requests are on top.
-    // Handled: keep the server's order.
+    // Has a comment or a reason
+    function hasNotes(r: Approval) {
+        return Boolean(r.comment || (shownTab === 'handled' && r.decisionComment))
+    }
+
+    // Open or close the details row
+    function toggleDetails(id: string) {
+        const isOpen = openDetailsId === id
+        setOpenDetailsId(isOpen ? null : id)
+        if (isOpen) setDenyingId(null)
+    }
+
+    // Open the deny form
+    function startDeny(r: Approval) {
+        if (denyingId === r.id) {
+            cancelDeny(r)
+            return
+        }
+        setDenyingId(r.id)
+        setOpenDetailsId(r.id)
+        setReason('')
+    }
+
+    // Close the deny form
+    function cancelDeny(r: Approval) {
+        setDenyingId(null)
+        if (!hasNotes(r)) setOpenDetailsId(null)
+    }
+
+    // Pending: oldest first
     const sorted = shownTab === 'pending'
         ? [...requests].sort((a, b) => a.fromDate.localeCompare(b.fromDate))
         : requests
+
+    // Number of columns
+    const columnCount = shownTab === 'handled' ? 7 : 6
 
     return (
         <>
             <h1 className={styles.title}>Absence requests</h1>
 
-            {/* Tab buttons use tab, so the underline moves at once when clicked */}
             <div className={styles.tabs} role="tablist" aria-label="Request status">
                 <button
                     type="button"
@@ -112,12 +148,11 @@ export default function ApprovalsPage() {
                 </button>
             </div>
 
-            {/* An error from approve/deny is shown above the list, so the list stays visible */}
+            {/* Error from approve/deny */}
             {error && !isLoading && requests.length > 0 && (
                 <p className={styles.error} role="alert">{error}</p>
             )}
 
-            {/* Faded while the next tab loads, instead of being replaced by "Loading…" */}
             <section className={`${styles.section} ${isLoading ? styles.loading : ''}`} role="tabpanel" aria-busy={isLoading}>
                 {isLoading && requests.length === 0 ? (
                     <p className={styles.empty}>Loading…</p>
@@ -138,44 +173,125 @@ export default function ApprovalsPage() {
                                 <th scope="col">Hours</th>
                                 {shownTab === 'handled' && <th scope="col">Decided</th>}
                                 <th scope="col">{shownTab === 'pending' ? 'Decision' : 'Status'}</th>
+                                <th scope="col" className={styles.detailsCol}>
+                                    <span className={styles.srOnly}>Details</span>
+                                </th>
                             </tr>
                             </thead>
                             <tbody>
                             {sorted.map((r) => (
-                                <tr key={r.id}>
-                                    <td>
-                                        <span className={styles.name}>{r.employeeName}</span>
-                                        {r.comment && <span className={styles.comment}>{r.comment}</span>}
-                                    </td>
-                                    <td>{formatDateRange(r.fromDate, r.toDate)}</td>
-                                    <td>{accountLabel[r.account]}</td>
-                                    <td>{r.hours.toFixed(1)} h</td>
-                                    {shownTab === 'handled' && <td>{r.decidedAt ? formatDate(r.decidedAt) : '–'}</td>}
-                                    <td>
-                                        {shownTab === 'pending' ? (
-                                            <div className={styles.actions}>
+                                // Request and its details
+                                <Fragment key={r.id}>
+                                    <tr>
+                                        <td className={styles.name}>{r.employeeName}</td>
+                                        <td>{formatDateRange(r.fromDate, r.toDate)}</td>
+                                        <td>{accountLabel[r.account]}</td>
+                                        <td>{r.hours.toFixed(2)} h</td>
+                                        {shownTab === 'handled' && <td>{r.decidedAt ? formatDate(r.decidedAt) : '–'}</td>}
+                                        <td>
+                                            {shownTab === 'pending' ? (
+                                                <div className={styles.actions}>
+                                                    <button
+                                                        type="button"
+                                                        className={styles.approve}
+                                                        disabled={busyId === r.id || isLoading}
+                                                        onClick={() => decide(r, 'approve')}
+                                                    >
+                                                        Approve
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className={denyingId === r.id ? styles.denyActive : styles.deny}
+                                                        disabled={busyId === r.id || isLoading}
+                                                        aria-expanded={denyingId === r.id}
+                                                        onClick={() => startDeny(r)}
+                                                    >
+                                                        Deny
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <StatusBadge status={r.status} />
+                                            )}
+                                        </td>
+                                        <td>
+                                            {hasNotes(r) && (
                                                 <button
                                                     type="button"
-                                                    className={styles.approve}
-                                                    disabled={busyId === r.id || isLoading}
-                                                    onClick={() => decide(r, 'approve')}
+                                                    className={styles.detailsButton}
+                                                    aria-expanded={openDetailsId === r.id}
+                                                    aria-label={openDetailsId === r.id ? 'Hide details' : 'Show details'}
+                                                    onClick={() => toggleDetails(r.id)}
                                                 >
-                                                    Approve
+                                                    <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M6 9l6 6 6-6" />
+                                                    </svg>
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    className={styles.deny}
-                                                    disabled={busyId === r.id || isLoading}
-                                                    onClick={() => decide(r, 'deny')}
-                                                >
-                                                    Deny
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <StatusBadge status={r.status} />
-                                        )}
-                                    </td>
-                                </tr>
+                                            )}
+                                        </td>
+                                    </tr>
+
+                                    {/* Comment, reason and deny form */}
+                                    {openDetailsId === r.id && (
+                                        <tr className={styles.detailsRow}>
+                                            <td colSpan={columnCount}>
+                                                <div className={styles.details}>
+                                                    {r.comment && (
+                                                        <div className={styles.commentBox}>
+                                                            <p className={styles.boxLabel}>Comment from {r.employeeName}</p>
+                                                            <p className={styles.boxText}>{r.comment}</p>
+                                                        </div>
+                                                    )}
+
+                                                    {shownTab === 'handled' && r.decisionComment && (
+                                                        <div className={styles.reasonBox}>
+                                                            <p className={styles.boxLabel}>Reason for denying</p>
+                                                            <p className={styles.boxText}>{r.decisionComment}</p>
+                                                        </div>
+                                                    )}
+
+                                                    {denyingId === r.id && (
+                                                        <form
+                                                            className={styles.reasonBox}
+                                                            onSubmit={(e) => {
+                                                                e.preventDefault()
+                                                                // Only spaces = no reason
+                                                                decide(r, 'deny', reason.trim() || undefined)
+                                                            }}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Escape') cancelDeny(r)
+                                                            }}
+                                                        >
+                                                            <label className={styles.boxLabel} htmlFor={`reason-${r.id}`}>
+                                                                Reason for denying (optional)
+                                                            </label>
+                                                            <textarea
+                                                                id={`reason-${r.id}`}
+                                                                className={styles.denyInput}
+                                                                value={reason}
+                                                                maxLength={500}
+                                                                rows={3}
+                                                                onChange={(e) => setReason(e.target.value)}
+                                                                aria-describedby={`reason-hint-${r.id}`}
+                                                                autoFocus
+                                                            />
+                                                            <p id={`reason-hint-${r.id}`} className={styles.denyHint}>
+                                                                {reason.length} / 500 · {r.employeeName} will see this reason.
+                                                            </p>
+                                                            <div className={styles.actions}>
+                                                                <button type="submit" className={styles.denyConfirm} disabled={busyId === r.id}>
+                                                                    {busyId === r.id ? 'Denying…' : 'Deny request'}
+                                                                </button>
+                                                                <button type="button" className={styles.cancelDeny} onClick={() => cancelDeny(r)}>
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        </form>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </Fragment>
                             ))}
                             </tbody>
                         </table>

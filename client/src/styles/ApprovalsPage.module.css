@@ -30,6 +30,7 @@
     color: var(--navy);
 }
 
+/* Card and table */
 .section {
     background: #fff;
     border: 1px solid var(--border);
@@ -64,40 +65,11 @@
 .table td {
     padding: 12px 16px;
     border-top: 1px solid var(--border);
-    vertical-align: top;
+    vertical-align: middle;
 }
+
 .name {
-    display: block;
     font-weight: 600;
-}
-
-/* Rust and underlined, so it stands out as something to click */
-.noteButton {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    padding: 0;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--rust);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    background: none;
-    border: none;
-    cursor: pointer;
-}
-.noteButton:hover { text-decoration-thickness: 2px; }
-.noteButton:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
-
-.noteIcon {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linejoin: round;
 }
 
 /* Approve / Deny */
@@ -107,7 +79,8 @@
 }
 
 .approve,
-.deny {
+.deny,
+.denyActive {
     padding: 4px 14px;
     border-radius: 999px;
     font: inherit;
@@ -128,63 +101,114 @@
     color: #9b1c1c;
 }
 
+/* Deny open */
+.denyActive {
+    border: 1px solid #9b1c1c;
+    background: #9b1c1c;
+    color: #fff;
+}
+
 .approve:disabled,
-.deny:disabled {
+.deny:disabled,
+.denyActive:disabled {
     opacity: 0.4;
     cursor: not-allowed;
 }
-/* Error after approve/deny, shown above the table */
-.error {
-    margin: 0 0 12px;
-    padding: 10px 14px;
-    border-radius: 6px;
-    background: #fbe6e6;
-    color: #9b1c1c;
+
+/* Details button */
+.detailsCol {
+    width: 64px;
 }
-/* Old rows stay visible but faded while the other tab loads */
-.loading {
-    opacity: 0.5;
-    transition: opacity 0.15s;
+
+.detailsButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--navy);
+    cursor: pointer;
 }
-/* The folded-out row sits tight under its request, without its own line */
-.table .noteRow td {
+.detailsButton:hover,
+.detailsButton[aria-expanded="true"] { background: var(--cream); }
+.detailsButton:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+
+.chevron {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s;
+}
+
+/* Arrow up when open */
+.detailsButton[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+/* Details row */
+.table .detailsRow td {
     padding: 0 16px 16px;
     border-top: none;
 }
 
-/* The comment as a quote under the request */
-.table .note {
-    max-width: 60ch;
-    margin: 0;
-    padding: 2px 0 2px 12px;
+/* Boxes side by side */
+.details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.commentBox,
+.reasonBox {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 12px 14px;
+    border-radius: 0 8px 8px 0;
+}
+
+/* Employee comment */
+.commentBox {
+    background: var(--cream);
     border-left: 3px solid var(--rust);
-    border-radius: 0;
+}
+
+/* Deny reason */
+.reasonBox {
+    background: #fbe6e6;
+    border-left: 3px solid #9b1c1c;
+}
+
+.boxLabel {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+.reasonBox .boxLabel { color: #9b1c1c; }
+
+.boxText {
+    margin: 0;
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
-/* The deny row: reason field and buttons */
-.denyForm {
-    display: grid;
-    gap: 8px;
-    max-width: 60ch;
-    padding-left: 12px;
-    border-left: 3px solid #9b1c1c;
-    border-radius: 0;
-}
 
-.denyLabel {
-    font-weight: 600;
-    font-size: 14px;
-}
-
+/* Deny form */
 .denyInput {
     font: inherit;
     font-size: 14px;
     padding: 8px 10px;
-    border: 1px solid var(--border);
+    border: 1px solid #f0c4c4;
     border-radius: 6px;
+    background: #fff;
     resize: vertical;
 }
 .denyInput:focus-visible { outline: 3px solid var(--rust); outline-offset: 1px; }
@@ -205,7 +229,6 @@
     cursor: pointer;
 }
 
-/* Filled red, because this is the action that actually denies */
 .denyConfirm {
     border: none;
     background: #9b1c1c;
@@ -220,19 +243,27 @@
 
 .denyConfirm:disabled { opacity: 0.6; cursor: default; }
 
-/* Badge with the reason link under it */
-.statusCell {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+/* Error */
+.error {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #fbe6e6;
+    color: #9b1c1c;
 }
 
-/* Red line, so a deny reason looks different from the employee's comment */
-.table .reason {
-    border-left-color: #9b1c1c;
+/* Fades while loading */
+.loading {
+    opacity: 0.5;
+    transition: opacity 0.15s;
 }
 
-.noteLabel {
-    font-weight: 600;
-    color: var(--muted);
+/* Screen readers only */
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }

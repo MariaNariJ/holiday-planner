@@ -33,3 +33,26 @@ CREATE TABLE public_holidays (
                                  date  date NOT NULL UNIQUE,
                                  name  text NOT NULL
 );
+
+CREATE TABLE work_schedules (
+                                id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                                user_id     uuid NOT NULL REFERENCES users(id),
+                                valid_from  date NOT NULL,
+                                mon_from    time,
+                                mon_to      time,
+                                tue_from    time,
+                                tue_to      time,
+                                wed_from    time,
+                                wed_to      time,
+                                thu_from    time,
+                                thu_to      time,
+                                fri_from    time,
+                                fri_to      time,
+                                created_at  timestamptz NOT NULL DEFAULT now(),
+                                UNIQUE (user_id, valid_from),
+                                CHECK ((mon_from IS NULL) = (mon_to IS NULL) AND (mon_from IS NULL OR mon_to > mon_from)),
+                                CHECK ((tue_from IS NULL) = (tue_to IS NULL) AND (tue_from IS NULL OR tue_to > tue_from)),
+                                CHECK ((wed_from IS NULL) = (wed_to IS NULL) AND (wed_from IS NULL OR wed_to > wed_from)),
+                                CHECK ((thu_from IS NULL) = (thu_to IS NULL) AND (thu_from IS NULL OR thu_to > thu_from)),
+                                CHECK ((fri_from IS NULL) = (fri_to IS NULL) AND (fri_from IS NULL OR fri_to > fri_from))
+);

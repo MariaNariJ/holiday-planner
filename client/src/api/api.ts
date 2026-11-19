@@ -103,6 +103,31 @@ export interface WeatherForecast {
   summary?: string | null;
 }
 
+export interface WorkScheduleDto {
+  /**
+   * @format guid
+   * @minLength 1
+   */
+  id: string;
+  /** @format date */
+  validFrom: string;
+  /** @format date */
+  validTo?: string | null;
+  isCurrent: boolean;
+  monday?: WeekdayHoursDto | null;
+  tuesday?: WeekdayHoursDto | null;
+  wednesday?: WeekdayHoursDto | null;
+  thursday?: WeekdayHoursDto | null;
+  friday?: WeekdayHoursDto | null;
+}
+
+export interface WeekdayHoursDto {
+  /** @minLength 1 */
+  from: string;
+  /** @minLength 1 */
+  to: string;
+}
+
 export type QueryParamsType = Record<string | number, any>;
 export type ResponseFormat = keyof Omit<Body, "body" | "bodyUsed">;
 
@@ -556,6 +581,21 @@ export class Api<
         path: `/api/public-holidays/import`,
         method: "POST",
         query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WorkSchedules
+     * @name WorkSchedulesGet
+     * @request GET:/api/users/{userId}/work-schedules
+     */
+    workSchedulesGet: (userId: string, params: RequestParams = {}) =>
+      this.request<WorkScheduleDto[], ProblemDetails>({
+        path: `/api/users/${userId}/work-schedules`,
+        method: "GET",
         format: "json",
         ...params,
       }),

@@ -38,4 +38,39 @@ public class WorkSchedulesController(AppDataConnection db) : ControllerBase
 
         return Ok(WorkScheduleHistory.Build(schedules, today));
     }
+    
+    [HttpPost]
+    [ProducesResponseType<WorkScheduleDto>(201)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<ActionResult<WorkScheduleDto>> Create(Guid userId, CreateWorkScheduleDto input)
+    {
+        if (!await db.Users.AnyAsync(u => u.Id == userId))
+            return NotFound();
+
+        var errors = WorkScheduleInput.Validate(input);
+        if (errors.Count > 0)
+            return Problem(title: "Invalid work schedule.", detail: string.Join(" ", errors), statusCode: 400);
+
+        // New periods can only be added at the end of the history, so old periods stay untouched.
+        var hasSameOrLaterPeriod = await db.WorkSchedules
+            .AnyAsync(s => s.UserId == userId && s.ValidFrom >= input.ValidFrom);
+        if (hasSameOrLaterPeriod)
+            return Problem(
+                title: "Invalid start date.",
+                detail: $"A period already starts on or after {input.ValidFrom:yyyy-MM-dd}. " +
+                        "A new period must start after the latest existing one.",
+                statusCode: 409);
+
+        var schedule = WorkScheduleInput.ToEntity(userId, input);
+        await db.InsertAsync(schedule);
+
+        // Build the answer from the whole history, so validTo and isCurrent are correct.
+        var all = await db.WorkSchedules.Where(s => s.UserId == userId).ToListAsync();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+        var created = WorkScheduleHistory.Build(all, today).Single(p => p.Id == schedule.Id);
+
+        return Created($"/api/users/{userId}/work-schedules", created);
+    }
 }

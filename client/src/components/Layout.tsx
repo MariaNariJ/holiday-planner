@@ -45,7 +45,6 @@ export default function Layout() {
                 <aside className="sidebar">
                     <span className="brand">Business Esbjerg</span>
                     <nav aria-label="Main menu" className="sidebarNav">
-                        <NavLink to="/my-holiday">My holiday</NavLink>
                         <NavLink
                             to="/approvals"
                             aria-label={pendingCount ? `Absence requests, ${pendingCount} pending` : undefined}

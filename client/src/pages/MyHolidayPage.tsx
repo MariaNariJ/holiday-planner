@@ -16,8 +16,7 @@ const balance = {
 
 // Text when a filter is empty
 const emptyText: Record<RequestFilter, string> = {
-    upcoming: 'You have no upcoming holiday.',
-    pending: 'You have no requests waiting for approval.',
+    upcoming: 'You have no upcoming holiday or requests waiting for approval.',
     past: 'You have no past holiday.',
     denied: 'None of your requests have been denied.',
     cancelled: 'You have not cancelled any requests.',
@@ -215,8 +214,7 @@ export default function MyHolidayPage() {
                     onClose={() => setIsPanelOpen(false)}
                     onSubmit={(request) => {
                         setRequests((prev) => [...prev, request])
-                        // Show the new request
-                        changeFilter('pending')
+                        changeFilter('upcoming')
                         setIsPanelOpen(false)
                     }}
                 />

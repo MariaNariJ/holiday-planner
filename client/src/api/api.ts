@@ -104,13 +104,16 @@ export interface WeatherForecast {
 }
 
 export interface WorkScheduleDto {
-  /** @format guid */
-  id?: string;
+  /**
+   * @format guid
+   * @minLength 1
+   */
+  id: string;
   /** @format date */
-  validFrom?: string;
+  validFrom: string;
   /** @format date */
   validTo?: string | null;
-  isCurrent?: boolean;
+  isCurrent: boolean;
   monday?: WeekdayHoursDto | null;
   tuesday?: WeekdayHoursDto | null;
   wednesday?: WeekdayHoursDto | null;

@@ -1,12 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Api.Dtos;
 
-// One period of a user's work schedule. It starts on ValidFrom and ends the day
-// before the next period starts (ValidTo is null for the latest period).
 public record WorkScheduleDto(
-    Guid Id,
-    DateOnly ValidFrom,
+    [property: Required] Guid Id,
+    [property: Required] DateOnly ValidFrom,
     DateOnly? ValidTo,
-    bool IsCurrent,
+    [property: Required] bool IsCurrent,
     WeekdayHoursDto? Monday,
     WeekdayHoursDto? Tuesday,
     WeekdayHoursDto? Wednesday,

@@ -159,13 +159,16 @@
 
 /* Boxes side by side */
 .details {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
+/* Same width as My holiday */
 .commentBox,
 .reasonBox {
+    flex: 1 1 220px;
+    max-width: 40rem;
     display: grid;
     gap: 6px;
     align-content: start;

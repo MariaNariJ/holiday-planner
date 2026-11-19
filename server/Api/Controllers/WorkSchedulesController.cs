@@ -8,18 +8,21 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-// Accounting endpoints
+// Reading: accounting and system owner. Adding a period: system owner only.
 [ApiController]
-[Authorize(Roles = "accounting")]
 [Route("api/users/{userId:guid}/work-schedules")]
 public class WorkSchedulesController(AppDataConnection db) : ControllerBase
 {
+    // If the system owner role gets another spelling in #84, change it here.
+    private const string SystemOwnerRole = "system_owner";
+    private const string ReadRoles = "accounting," + SystemOwnerRole;
     // "Today" must be the Danish date, because the server (Render) runs in UTC.
     private static readonly TimeZoneInfo Denmark =
         TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
 
     // GET api/users/{userId}/work-schedules   (newest period first)
     [HttpGet]
+    [Authorize(Roles = ReadRoles)]
     [ProducesResponseType<List<WorkScheduleDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<List<WorkScheduleDto>>> Get(Guid userId)
@@ -40,6 +43,7 @@ public class WorkSchedulesController(AppDataConnection db) : ControllerBase
     }
     
     [HttpPost]
+    [Authorize(Roles = SystemOwnerRole)]
     [ProducesResponseType<WorkScheduleDto>(201)]
     [ProducesResponseType<ProblemDetails>(400)]
     [ProducesResponseType(404)]

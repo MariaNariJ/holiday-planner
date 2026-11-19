@@ -54,7 +54,7 @@ public static class WorkScheduleInput
         };
     }
 
-    private static IEnumerable<(string Name, WeekdayHoursDto? Hours)> Days(CreateWorkScheduleDto input) =>
+    private static IEnumerable<(string Name, WeekdayHoursInputDto? Hours)> Days(CreateWorkScheduleDto input) =>
     [
         ("monday", input.Monday),
         ("tuesday", input.Tuesday),
@@ -63,7 +63,7 @@ public static class WorkScheduleInput
         ("friday", input.Friday),
     ];
 
-    private static (TimeOnly? From, TimeOnly? To) Times(WeekdayHoursDto? day)
+    private static (TimeOnly? From, TimeOnly? To) Times(WeekdayHoursInputDto? day)
     {
         if (day is null)
             return (null, null);

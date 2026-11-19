@@ -80,21 +80,32 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
     
-        // A new period: Monday to Friday 08:00-12:00.
+    // A new period: Monday to Friday 08:00-12:00.
     private static CreateWorkScheduleDto NewPeriod(DateOnly validFrom) => new(
         validFrom,
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"));
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"));
+
+    [Fact]
+    public async Task A_system_owner_can_read_the_history()
+    {
+        var userId = await InsertUserAsync();
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.GetAsync($"/api/users/{userId}/work-schedules");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
 
     [Fact]
     public async Task Adding_a_period_returns_201_and_keeps_the_old_period()
     {
         var userId = await InsertUserAsync();
         await InsertScheduleAsync(userId, new DateOnly(2024, 1, 1), new TimeOnly(8, 0), new TimeOnly(15, 24));
-        using var client = fixture.CreateAuthenticatedClient("accounting");
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
 
         var response = await client.PostAsJsonAsync(
             $"/api/users/{userId}/work-schedules", NewPeriod(new DateOnly(2027, 1, 1)));
@@ -119,7 +130,7 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
     public async Task The_first_period_of_a_user_without_a_schedule_is_accepted()
     {
         var userId = await InsertUserAsync();
-        using var client = fixture.CreateAuthenticatedClient("accounting");
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
 
         var response = await client.PostAsJsonAsync(
             $"/api/users/{userId}/work-schedules", NewPeriod(new DateOnly(2025, 1, 1)));
@@ -132,7 +143,7 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
     {
         var userId = await InsertUserAsync();
         await InsertScheduleAsync(userId, new DateOnly(2027, 1, 1), new TimeOnly(8, 0), new TimeOnly(12, 0));
-        using var client = fixture.CreateAuthenticatedClient("accounting");
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
 
         var response = await client.PostAsJsonAsync(
             $"/api/users/{userId}/work-schedules", NewPeriod(new DateOnly(2027, 1, 1)));
@@ -145,7 +156,7 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
     {
         var userId = await InsertUserAsync();
         await InsertScheduleAsync(userId, new DateOnly(2027, 1, 1), new TimeOnly(8, 0), new TimeOnly(12, 0));
-        using var client = fixture.CreateAuthenticatedClient("accounting");
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
 
         var response = await client.PostAsJsonAsync(
             $"/api/users/{userId}/work-schedules", NewPeriod(new DateOnly(2026, 1, 1)));
@@ -160,8 +171,8 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
     public async Task A_to_time_that_is_not_after_the_from_time_gives_400()
     {
         var userId = await InsertUserAsync();
-        using var client = fixture.CreateAuthenticatedClient("accounting");
-        var input = NewPeriod(new DateOnly(2027, 1, 1)) with { Monday = new WeekdayHoursDto("12:00", "08:00") };
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+        var input = NewPeriod(new DateOnly(2027, 1, 1)) with { Monday = new WeekdayHoursInputDto("12:00", "08:00") };
 
         var response = await client.PostAsJsonAsync($"/api/users/{userId}/work-schedules", input);
 
@@ -172,7 +183,7 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
     public async Task A_day_with_only_a_from_time_gives_400()
     {
         var userId = await InsertUserAsync();
-        using var client = fixture.CreateAuthenticatedClient("accounting");
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
         var body = new { validFrom = "2027-01-01", monday = new { from = "08:00" } };
 
         var response = await client.PostAsJsonAsync($"/api/users/{userId}/work-schedules", body);
@@ -183,12 +194,24 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
     [Fact]
     public async Task Adding_a_period_for_an_unknown_user_gives_404()
     {
-        using var client = fixture.CreateAuthenticatedClient("accounting");
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
 
         var response = await client.PostAsJsonAsync(
             $"/api/users/{Guid.NewGuid()}/work-schedules", NewPeriod(new DateOnly(2027, 1, 1)));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Accounting_cannot_add_a_period()
+    {
+        var userId = await InsertUserAsync();
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/users/{userId}/work-schedules", NewPeriod(new DateOnly(2027, 1, 1)));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]

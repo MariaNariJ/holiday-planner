@@ -128,6 +128,21 @@ export interface WeekdayHoursDto {
   to: string;
 }
 
+export interface CreateWorkScheduleDto {
+  /** @format date */
+  validFrom?: string;
+  monday?: WeekdayHoursInputDto | null;
+  tuesday?: WeekdayHoursInputDto | null;
+  wednesday?: WeekdayHoursInputDto | null;
+  thursday?: WeekdayHoursInputDto | null;
+  friday?: WeekdayHoursInputDto | null;
+}
+
+export interface WeekdayHoursInputDto {
+  from?: string;
+  to?: string;
+}
+
 export type QueryParamsType = Record<string | number, any>;
 export type ResponseFormat = keyof Omit<Body, "body" | "bodyUsed">;
 
@@ -596,6 +611,27 @@ export class Api<
       this.request<WorkScheduleDto[], ProblemDetails>({
         path: `/api/users/${userId}/work-schedules`,
         method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WorkSchedules
+     * @name WorkSchedulesCreate
+     * @request POST:/api/users/{userId}/work-schedules
+     */
+    workSchedulesCreate: (
+      userId: string,
+      data: CreateWorkScheduleDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<WorkScheduleDto, ProblemDetails>({
+        path: `/api/users/${userId}/work-schedules`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

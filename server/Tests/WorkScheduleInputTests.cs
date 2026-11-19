@@ -7,11 +7,11 @@ public class WorkScheduleInputTests
     // A valid input: Monday to Friday 08:00-12:00, starting on 2027-01-01.
     private static CreateWorkScheduleDto Valid() => new(
         new DateOnly(2027, 1, 1),
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"),
-        new WeekdayHoursDto("08:00", "12:00"));
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"),
+        new WeekdayHoursInputDto("08:00", "12:00"));
 
     [Fact]
     public void Valid_input_has_no_errors()
@@ -43,7 +43,7 @@ public class WorkScheduleInputTests
     [InlineData("08:00", "08:00")] // to equal to from
     public void To_must_be_after_from(string from, string to)
     {
-        var errors = WorkScheduleInput.Validate(Valid() with { Monday = new WeekdayHoursDto(from, to) });
+        var errors = WorkScheduleInput.Validate(Valid() with { Monday = new WeekdayHoursInputDto(from, to) });
 
         var error = Assert.Single(errors);
         Assert.Contains("monday", error);
@@ -57,7 +57,7 @@ public class WorkScheduleInputTests
     [InlineData("08.00", "12:00")]
     public void Times_must_be_HH_mm(string from, string to)
     {
-        var errors = WorkScheduleInput.Validate(Valid() with { Tuesday = new WeekdayHoursDto(from, to) });
+        var errors = WorkScheduleInput.Validate(Valid() with { Tuesday = new WeekdayHoursInputDto(from, to) });
 
         var error = Assert.Single(errors);
         Assert.Contains("tuesday", error);
@@ -68,8 +68,8 @@ public class WorkScheduleInputTests
     {
         var input = Valid() with
         {
-            Monday = new WeekdayHoursDto("12:00", "08:00"),
-            Friday = new WeekdayHoursDto("abc", "12:00"),
+            Monday = new WeekdayHoursInputDto("12:00", "08:00"),
+            Friday = new WeekdayHoursInputDto("abc", "12:00"),
         };
 
         var errors = WorkScheduleInput.Validate(input);

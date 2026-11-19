@@ -11,6 +11,10 @@ import EmployeesPage from './pages/EmployeesPage'
 function RequireAccounting({ children }: { children: ReactNode }) {
     return getUserRole() === 'accounting' ? children : <Navigate to="/my-holiday" replace />
 }
+// Accounting has no own holiday page
+function RequireEmployee({ children }: { children: ReactNode }) {
+    return getUserRole() === 'accounting' ? <Navigate to="/approvals" replace /> : children
+}
 
 export default function App() {
     return (
@@ -20,7 +24,8 @@ export default function App() {
 
             {/* All other pages share the layout with the top bar */}
             <Route element={<Layout />}>
-                <Route path="/my-holiday" element={<MyHolidayPage />} />
+                {/* Only employees have My holiday; accounting goes to Approvals */}
+                <Route path="/my-holiday" element={<RequireEmployee><MyHolidayPage /></RequireEmployee>} />
                 {/* Only accounting may open Approvals; employees are sent to their own page */}
                 <Route path="/approvals" element={<RequireAccounting><ApprovalsPage /></RequireAccounting>} />
                 {/* Only accounting may manage employees */}

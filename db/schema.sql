@@ -6,10 +6,14 @@ CREATE TABLE users (
                        email             text NOT NULL UNIQUE,
                        password_hash     text NOT NULL,
                        full_name         text NOT NULL,
-                       role              text NOT NULL CHECK (role IN ('employee', 'accounting')),
+                       role              text NOT NULL CHECK (role IN ('employee', 'accounting', 'system_owner')),
                        employment_start  date NOT NULL,
                        created_at        timestamptz NOT NULL DEFAULT now()
 );
+
+-- Only one accountant and one system owner can exist
+CREATE UNIQUE INDEX one_accountant_and_one_owner
+    ON users (role) WHERE role IN ('accounting', 'system_owner');
 
 CREATE TABLE holiday_requests (
                                   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),

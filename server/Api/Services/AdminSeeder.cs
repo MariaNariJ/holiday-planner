@@ -12,9 +12,9 @@ public static class AdminSeeder
         PasswordService passwordService,
         IConfiguration configuration)
     {
-        var email = configuration["SeedAdmin:Email"];
-        var password = configuration["SeedAdmin:Password"];
-        var fullName = configuration["SeedAdmin:FullName"];
+        var email = configuration["SeedOwner:Email"];
+        var password = configuration["SeedOwner:Password"];
+        var fullName = configuration["SeedOwner:FullName"];
 
         if (string.IsNullOrWhiteSpace(email) ||
             string.IsNullOrWhiteSpace(password) ||
@@ -33,7 +33,7 @@ public static class AdminSeeder
             Id = Guid.NewGuid(),
             Email = email,
             FullName = fullName,
-            Role = "accounting",
+            Role = "system_owner",
             EmploymentStart = DateOnly.FromDateTime(DateTime.UtcNow)
         };
 

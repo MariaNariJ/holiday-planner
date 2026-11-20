@@ -33,4 +33,14 @@ public class AuthorizationTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+    
+    [Fact]
+    public async Task System_owner_cannot_access_approvals()
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.GetAsync("/api/approvals");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
 }

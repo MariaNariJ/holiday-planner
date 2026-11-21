@@ -38,3 +38,11 @@ export function getUserName(): string | null {
     const name = payload?.name ?? payload?.unique_name ?? payload?.email
     return typeof name === 'string' ? name : null
 }
+
+// Each role's start page. Used after login and when someone opens a page they may not see.
+export function homePath(role: string | null): string {
+    if (role === 'employee') return '/my-holiday'
+    if (role === 'accounting') return '/approvals'
+    if (role === 'system_owner') return '/employees'
+    return '/login'
+}

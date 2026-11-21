@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import styles from '../styles/LoginPage.module.css'
 import { api } from '../api/client'
 import { ContentType } from '../api/api'
+import { homePath } from '../utils/auth'
 
 export default function LoginPage() {
     const navigate = useNavigate()
@@ -40,7 +41,7 @@ export default function LoginPage() {
 
             sessionStorage.setItem('token', response.data.token)
 
-            navigate('/my-holiday')
+            navigate(homePath(response.data.user.role))
         } catch {
             setError('Invalid email or password.')
         }

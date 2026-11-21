@@ -38,8 +38,22 @@ export type Employee = {
     employmentStart: string // "2024-01-01"
     weeklyHours: number // 37 = full-time
 }
-// What accounting fills in to create an employee; the server makes the id
-export type NewEmployee = Omit<Employee, 'id'> & {
+// One working day, times as "HH:mm". null = does not work that day.
+export type WorkDay = { from: string; to: string } | null
+
+// Monday to Friday, same as the work schedule API from #77/#82
+export type WeekSchedule = {
+    monday: WorkDay
+    tuesday: WorkDay
+    wednesday: WorkDay
+    thursday: WorkDay
+    friday: WorkDay
+}
+
+// What the system owner fills in to create an employee; the server makes the id.
+// Weekly hours are not typed in; they come from the schedule.
+export type NewEmployee = Omit<Employee, 'id' | 'weeklyHours'> & {
+    schedule: WeekSchedule
     temporaryPassword: string
 }
 

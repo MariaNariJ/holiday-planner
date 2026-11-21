@@ -1,4 +1,5 @@
 ﻿import type { Employee, NewEmployee } from '../types'
+import { weeklyHours } from '../utils/employee'
 
 // TODO: replace with api.api.employeesGet() when the endpoint from #27 is ready
 const testEmployees: Employee[] = [
@@ -29,7 +30,7 @@ export function createEmployee(input: NewEmployee): Promise<Employee> {
         email,
         role: input.role,
         employmentStart: input.employmentStart,
-        weeklyHours: input.weeklyHours,
+        weeklyHours: weeklyHours(input.schedule),
     }
     testEmployees.push(employee)
     return Promise.resolve(employee)

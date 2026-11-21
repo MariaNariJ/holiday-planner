@@ -193,3 +193,14 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
     flex: 1;
     min-height: 100px;
 }
+/* Work schedule: day name | from | to, in straight columns */
+.dayRow {
+    display: grid;
+    grid-template-columns: 8rem 1fr 1fr;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.dayOff {
+    grid-column: span 2;
+}

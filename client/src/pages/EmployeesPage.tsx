@@ -4,6 +4,7 @@ import { loadEmployees } from '../api/employees'
 import type { Employee } from '../types'
 import { formatDate, workTime } from '../utils/format'
 import styles from '../styles/EmployeesPage.module.css'
+import { getUserRole } from '../utils/auth'
 
 export default function EmployeesPage() {
     const [employees, setEmployees] = useState<Employee[]>([])
@@ -12,7 +13,9 @@ export default function EmployeesPage() {
     const [isAdding, setIsAdding] = useState(false)
     // Short confirmation after an employee is added
     const [notice, setNotice] = useState<string | null>(null)
-
+    // Accounting may only look; the system owner may add employees
+    const canEdit = getUserRole() === 'system_owner'
+    
     // Load the list once when the page opens
     useEffect(() => {
         let ignore = false
@@ -50,16 +53,18 @@ export default function EmployeesPage() {
         <>
             <div className={styles.header}>
                 <h1 className={styles.title}>Employees</h1>
-                <button
-                    type="button"
-                    className={styles.addButton}
-                    onClick={() => {
-                        setNotice(null)
-                        setIsAdding(true)
-                    }}
-                >
-                    + Add employee
-                </button>
+                {canEdit && (
+                    <button
+                        type="button"
+                        className={styles.addButton}
+                        onClick={() => {
+                            setNotice(null)
+                            setIsAdding(true)
+                        }}
+                    >
+                        + Add employee
+                    </button>
+                )}
             </div>
 
             {/* role="status" makes screen readers read the message without moving focus */}

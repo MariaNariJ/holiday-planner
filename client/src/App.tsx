@@ -4,16 +4,16 @@ import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import MyHolidayPage from './pages/MyHolidayPage'
 import ApprovalsPage from './pages/ApprovalsPage'
-import { getUserRole } from './utils/auth'
+import { getUserRole, homePath } from './utils/auth'
 import EmployeesPage from './pages/EmployeesPage'
+import type { Role } from './types'
 
-// Checks the role every time the route renders, not only when App first loads
-function RequireAccounting({ children }: { children: ReactNode }) {
-    return getUserRole() === 'accounting' ? children : <Navigate to="/my-holiday" replace />
-}
-// Accounting has no own holiday page
-function RequireEmployee({ children }: { children: ReactNode }) {
-    return getUserRole() === 'accounting' ? <Navigate to="/approvals" replace /> : children
+
+// Only lets in the given roles; everyone else goes to their own start page.
+// Checks the role every time the route renders, not only when App first loads.
+function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
+    const role = getUserRole()
+    return roles.includes(role as Role) ? children : <Navigate to={homePath(role)} replace />
 }
 
 export default function App() {
@@ -25,11 +25,11 @@ export default function App() {
             {/* All other pages share the layout with the top bar */}
             <Route element={<Layout />}>
                 {/* Only employees have My holiday; accounting goes to Approvals */}
-                <Route path="/my-holiday" element={<RequireEmployee><MyHolidayPage /></RequireEmployee>} />
+                <Route path="/my-holiday" element={<RequireRole roles={['employee']}><MyHolidayPage /></RequireRole>} />
                 {/* Only accounting may open Approvals; employees are sent to their own page */}
-                <Route path="/approvals" element={<RequireAccounting><ApprovalsPage /></RequireAccounting>} />
-                {/* Only accounting may manage employees */}
-                <Route path="/employees" element={<RequireAccounting><EmployeesPage /></RequireAccounting>} />
+                <Route path="/approvals" element={<RequireRole roles={['accounting']}><ApprovalsPage /></RequireRole>} />
+                {/* Accounting may look, only the system owner may change (button is hidden for accounting) */}
+                <Route path="/employees" element={<RequireRole roles={['accounting', 'system_owner']}><EmployeesPage /></RequireRole>} />
             </Route>
 
             {/* Anything else goes to login */}

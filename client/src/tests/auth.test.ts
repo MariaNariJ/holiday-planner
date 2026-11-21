@@ -1,5 +1,5 @@
 ﻿import { beforeEach, describe, expect, test } from 'bun:test'
-import { getUserName, getUserRole, isAuthenticated } from '../utils/auth'
+import { getUserName, getUserRole, homePath, isAuthenticated } from '../utils/auth'
 
 // Bun has no sessionStorage, so we fake it with a Map
 const store = new Map<string, string>()
@@ -67,5 +67,18 @@ describe('getUserName', () => {
     test('falls back to email when the token has no name', () => {
         store.set('token', makeToken({ email: 'employee@test.dk', exp: inOneHour }))
         expect(getUserName()).toBe('employee@test.dk')
+    })
+})
+
+describe('homePath', () => {
+    test('each role has its own start page', () => {
+        expect(homePath('employee')).toBe('/my-holiday')
+        expect(homePath('accounting')).toBe('/approvals')
+        expect(homePath('system_owner')).toBe('/employees')
+    })
+
+    test('an unknown or missing role goes to login', () => {
+        expect(homePath(null)).toBe('/login')
+        expect(homePath('admin')).toBe('/login')
     })
 })

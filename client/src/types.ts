@@ -27,7 +27,7 @@ export type Approval = {
 }
 
 // Roles in the system
-export type Role = 'employee' | 'accounting'
+export type Role = 'employee' | 'accounting' | 'system_owner'
 
 // One employee as accounting sees them on the Employees page
 export type Employee = {

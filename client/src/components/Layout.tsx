@@ -8,7 +8,9 @@ export type LayoutContext = { refreshPendingCount: () => void }
 
 export default function Layout() {
     const navigate = useNavigate()
-    const isAccounting = getUserRole() === 'accounting'
+    const role = getUserRole()
+    const isAccounting = role === 'accounting'
+    const isSystemOwner = role === 'system_owner'
     const userName = getUserName()
     const [pendingCount, setPendingCount] = useState<number | null>(null)
 
@@ -38,13 +40,14 @@ export default function Layout() {
 
     const context: LayoutContext = { refreshPendingCount }
 
-    // Accounting gets a sidebar with more pages
-    if (isAccounting) {
+    // Accounting and the system owner get a sidebar
+    if (isAccounting || isSystemOwner) {
         return (
             <div className="shell">
                 <aside className="sidebar">
                     <span className="brand">Business Esbjerg</span>
                     <nav aria-label="Main menu" className="sidebarNav">
+                        {isAccounting && (
                         <NavLink
                             to="/approvals"
                             aria-label={pendingCount ? `Absence requests, ${pendingCount} pending` : undefined}
@@ -53,13 +56,14 @@ export default function Layout() {
                             {/* Badge only when something is waiting */}
                             {pendingCount ? <span className="badge">{pendingCount}</span> : null}
                         </NavLink>
+                        )}
                         <NavLink to="/employees">Employees</NavLink>
                     </nav>
                     <div className="sidebarFooter">
                         {/* Who is logged in, so accounting and employees can tell them apart */}
                         <p className="userInfo">
                             <span className="userName">{userName ?? 'Signed in'}</span>
-                            <span className="userRole">Accounting</span>
+                            <span className="userRole">{isAccounting ? 'Accounting' : 'System owner'}</span>
                         </p>
                         <button type="button" onClick={handleLogout}>
                             Sign out

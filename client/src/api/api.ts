@@ -93,6 +93,47 @@ export interface ImportResultDto {
   added?: number;
 }
 
+export interface UserDto {
+  /**
+   * @format guid
+   * @minLength 1
+   */
+  id: string;
+  /** @minLength 1 */
+  fullName: string;
+  /** @minLength 1 */
+  email: string;
+  /** @minLength 1 */
+  role: string;
+  /** @format date */
+  employmentStart: string;
+  /** @format decimal */
+  weeklyHours: number;
+}
+
+export interface CreateUserDto {
+  fullName?: string;
+  email?: string;
+  role?: string;
+  /** @format date */
+  employmentStart?: string;
+  temporaryPassword?: string;
+  schedule?: WeekScheduleInputDto;
+}
+
+export interface WeekScheduleInputDto {
+  monday?: WeekdayHoursInputDto | null;
+  tuesday?: WeekdayHoursInputDto | null;
+  wednesday?: WeekdayHoursInputDto | null;
+  thursday?: WeekdayHoursInputDto | null;
+  friday?: WeekdayHoursInputDto | null;
+}
+
+export interface WeekdayHoursInputDto {
+  from?: string;
+  to?: string;
+}
+
 export interface WeatherForecast {
   /** @format date */
   date?: string;
@@ -136,11 +177,6 @@ export interface CreateWorkScheduleDto {
   wednesday?: WeekdayHoursInputDto | null;
   thursday?: WeekdayHoursInputDto | null;
   friday?: WeekdayHoursInputDto | null;
-}
-
-export interface WeekdayHoursInputDto {
-  from?: string;
-  to?: string;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -596,6 +632,38 @@ export class Api<
         path: `/api/public-holidays/import`,
         method: "POST",
         query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Users
+     * @name UsersGetAll
+     * @request GET:/api/users
+     */
+    usersGetAll: (params: RequestParams = {}) =>
+      this.request<UserDto[], any>({
+        path: `/api/users`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Users
+     * @name UsersCreate
+     * @request POST:/api/users
+     */
+    usersCreate: (data: CreateUserDto, params: RequestParams = {}) =>
+      this.request<UserDto, ProblemDetails>({
+        path: `/api/users`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

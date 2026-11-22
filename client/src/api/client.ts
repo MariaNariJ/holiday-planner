@@ -49,5 +49,7 @@ export function readServerErrors(error: unknown): string[] {
     if (Array.isArray(errors)) return errors as string[]
     if (errors && typeof errors === 'object') return Object.values(errors).flat() as string[]
 
+    const detail = (body as { detail?: unknown })?.detail
+    if (typeof detail === 'string') return [detail]
     return ['Could not send the request. Try again later.']
 }

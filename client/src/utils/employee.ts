@@ -1,4 +1,4 @@
-﻿import type { NewEmployee } from '../types'
+﻿import type { NewEmployee, WeekSchedule, WorkDay } from '../types'
 
 // One message per field that is wrong; an empty object means the form is valid
 export type EmployeeErrors = Partial<Record<keyof NewEmployee, string>>
@@ -6,7 +6,50 @@ export type EmployeeErrors = Partial<Record<keyof NewEmployee, string>>
 // Simple check: something@something.something, no spaces
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// "08:00": two digits, colon, two digits
+const timePattern = /^\d{2}:\d{2}$/
+
 export const minPasswordLength = 12
+
+// The days in the form, in order, with the text shown to the user
+export const weekdays: (keyof WeekSchedule)[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+export const weekdayLabels: Record<keyof WeekSchedule, string> = {
+    monday: 'Monday',
+    tuesday: 'Tuesday',
+    wednesday: 'Wednesday',
+    thursday: 'Thursday',
+    friday: 'Friday',
+}
+
+// Business Esbjerg's normal week: Mon–Thu 7.5 h, Fri 7 h = 37 h
+export const defaultSchedule: WeekSchedule = {
+    monday: { from: '08:00', to: '15:30' },
+    tuesday: { from: '08:00', to: '15:30' },
+    wednesday: { from: '08:00', to: '15:30' },
+    thursday: { from: '08:00', to: '15:30' },
+    friday: { from: '08:00', to: '15:00' },
+}
+
+// "08:30" -> 510 minutes after midnight
+function toMinutes(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number)
+    return hours * 60 + minutes
+}
+
+// A day is valid when both times are filled in and the end is after the start
+function isValidDay(day: NonNullable<WorkDay>): boolean {
+    return timePattern.test(day.from) && timePattern.test(day.to) && day.to > day.from
+}
+
+// Hours worked on one day; 0 for a day off or a day that isn't filled in correctly yet
+export function dayHours(day: WorkDay): number {
+    if (day === null || !isValidDay(day)) return 0
+    return (toMinutes(day.to) - toMinutes(day.from)) / 60
+}
+
+export function weeklyHours(schedule: WeekSchedule): number {
+    return weekdays.reduce((sum, day) => sum + dayHours(schedule[day]), 0)
+}
 
 export function validateEmployee(input: NewEmployee): EmployeeErrors {
     const errors: EmployeeErrors = {}
@@ -20,10 +63,15 @@ export function validateEmployee(input: NewEmployee): EmployeeErrors {
     if (input.employmentStart === '') {
         errors.employmentStart = 'Choose a start date.'
     }
-    // Written this way so NaN (an empty number field) also fails
-    if (!(input.weeklyHours > 0 && input.weeklyHours <= 37)) {
-        errors.weeklyHours = 'Weekly hours must be more than 0 and at most 37.'
+
+    const workingDays = weekdays.filter((day) => input.schedule[day] !== null)
+    const badDay = workingDays.find((day) => !isValidDay(input.schedule[day]!))
+    if (workingDays.length === 0) {
+        errors.schedule = 'Choose at least one working day.'
+    } else if (badDay) {
+        errors.schedule = `${weekdayLabels[badDay]}: fill in both times, and the end must be after the start.`
     }
+
     if (input.temporaryPassword.length < minPasswordLength) {
         errors.temporaryPassword = `Use at least ${minPasswordLength} characters.`
     }

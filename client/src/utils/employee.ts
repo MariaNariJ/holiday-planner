@@ -51,6 +51,15 @@ export function weeklyHours(schedule: WeekSchedule): number {
     return weekdays.reduce((sum, day) => sum + dayHours(schedule[day]), 0)
 }
 
+// Message for a wrong schedule; undefined when it's fine
+export function validateSchedule(schedule: WeekSchedule): string | undefined {
+    const workingDays = weekdays.filter((day) => schedule[day] !== null)
+    const badDay = workingDays.find((day) => !isValidDay(schedule[day]!))
+    if (workingDays.length === 0) return 'Choose at least one working day.'
+    if (badDay) return `${weekdayLabels[badDay]}: fill in both times, and the end must be after the start.`
+    return undefined
+}
+
 export function validateEmployee(input: NewEmployee): EmployeeErrors {
     const errors: EmployeeErrors = {}
 
@@ -64,13 +73,8 @@ export function validateEmployee(input: NewEmployee): EmployeeErrors {
         errors.employmentStart = 'Choose a start date.'
     }
 
-    const workingDays = weekdays.filter((day) => input.schedule[day] !== null)
-    const badDay = workingDays.find((day) => !isValidDay(input.schedule[day]!))
-    if (workingDays.length === 0) {
-        errors.schedule = 'Choose at least one working day.'
-    } else if (badDay) {
-        errors.schedule = `${weekdayLabels[badDay]}: fill in both times, and the end must be after the start.`
-    }
+    const scheduleError = validateSchedule(input.schedule)
+    if (scheduleError) errors.schedule = scheduleError
 
     if (input.temporaryPassword.length < minPasswordLength) {
         errors.temporaryPassword = `Use at least ${minPasswordLength} characters.`

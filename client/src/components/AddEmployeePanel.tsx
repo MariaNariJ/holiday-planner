@@ -1,8 +1,9 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import { readServerErrors } from '../api/client'
 import { createEmployee } from '../api/employees'
-import type { Employee, NewEmployee, Role, WeekSchedule, WorkDay } from '../types'
-import { defaultSchedule, minPasswordLength, validateEmployee, weekdayLabels, weekdays, weeklyHours } from '../utils/employee'
+import type { Employee, NewEmployee, Role, WeekSchedule } from '../types'
+import { defaultSchedule, minPasswordLength, validateEmployee } from '../utils/employee'
+import WeekScheduleFields from './WeekScheduleFields'
 // Same look as the holiday request panel
 import styles from '../styles/NewRequestPanel.module.css'
 
@@ -52,11 +53,6 @@ export default function AddEmployeePanel({ onClose, onCreated }: Props) {
     function fieldError(field: keyof NewEmployee) {
         const id = errorId(field)
         return id ? <p id={id} className={styles.blocked}>{errors[field]}</p> : null
-    }
-
-    // Changes one day of the schedule; null means a day off
-    function setDay(day: keyof WeekSchedule, value: WorkDay) {
-        setSchedule((prev) => ({ ...prev, [day]: value }))
     }
     
     async function handleSubmit(event: FormEvent) {
@@ -144,46 +140,7 @@ export default function AddEmployeePanel({ onClose, onCreated }: Props) {
                     </div>
                     {fieldError('employmentStart')}
 
-                    <div className={styles.field} role="group" aria-labelledby="schedule-label">
-                        <span id="schedule-label">Work schedule</span>
-                        {weekdays.map((day) => {
-                            const times = schedule[day]
-                            const label = weekdayLabels[day]
-                            return (
-                                <div key={day} className={styles.dayRow}>
-                                    <label>
-                                        <input
-                                            type="checkbox"
-                                            checked={times !== null}
-                                            onChange={(e) => setDay(day, e.target.checked ? defaultSchedule[day] : null)}
-                                        />{' '}
-                                        {label}
-                                    </label>
-                                    {times ? (
-                                        <>
-                                            <input
-                                                className={styles.input}
-                                                type="time"
-                                                aria-label={`${label} from`}
-                                                value={times.from}
-                                                onChange={(e) => setDay(day, { ...times, from: e.target.value })}
-                                            />
-                                            <input
-                                                className={styles.input}
-                                                type="time"
-                                                aria-label={`${label} to`}
-                                                value={times.to}
-                                                onChange={(e) => setDay(day, { ...times, to: e.target.value })}
-                                            />
-                                        </>
-                                    ) : (
-                                        <span className={`${styles.hint} ${styles.dayOff}`}>Day off</span>
-                                    )}
-                                </div>
-                            )
-                        })}
-                    </div>
-                    <p className={styles.hint}>{weeklyHours(schedule).toFixed(2)} hours a week</p>
+                    <WeekScheduleFields schedule={schedule} onChange={setSchedule} />
                     {fieldError('schedule')}
 
                     <label className={styles.field}>

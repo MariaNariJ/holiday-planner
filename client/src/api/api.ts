@@ -746,6 +746,21 @@ export class Api<
         format: "json",
         ...params,
       }),
+
+    /**
+     * No description
+     *
+     * @tags WorkSchedules
+     * @name WorkSchedulesGetMine
+     * @request GET:/api/me/work-schedules
+     */
+    workSchedulesGetMine: (params: RequestParams = {}) =>
+      this.request<WorkScheduleDto[], any>({
+        path: `/api/me/work-schedules`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
   };
   weatherForecast = {
     /**

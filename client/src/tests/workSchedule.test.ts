@@ -1,6 +1,6 @@
 ﻿import { describe, expect, test } from 'bun:test'
-import type { WorkSchedulePeriod } from '../types'
-import { periodStatus } from '../utils/workSchedule'
+import type { WeekSchedule, WorkSchedulePeriod } from '../types'
+import { periodStatus, validatePeriod } from '../utils/workSchedule'
 
 // Fixed date, same result every day
 const today = '2026-11-23'
@@ -30,5 +30,35 @@ describe('periodStatus', () => {
     // Boundary: starts today but API says not current
     test('a period starting today that is not current is past', () => {
         expect(periodStatus(makePeriod('2026-11-23', false), today)).toBe('past')
+    })
+})
+
+describe('validatePeriod', () => {
+    // Only Monday works
+    const week: WeekSchedule = {
+        monday: { from: '08:00', to: '12:00' },
+        tuesday: null, wednesday: null, thursday: null, friday: null,
+    }
+
+    test('a date after the latest period is fine', () => {
+        expect(validatePeriod('2027-02-01', week, '2027-01-01')).toEqual({})
+    })
+
+    // Boundary: same day as the latest is not allowed
+    test('the same start date as the latest period is refused', () => {
+        expect(validatePeriod('2027-01-01', week, '2027-01-01').validFrom).toBeDefined()
+    })
+
+    test('any date is fine when there are no periods yet', () => {
+        expect(validatePeriod('2020-01-01', week, undefined)).toEqual({})
+    })
+
+    test('an empty date and no working days give two errors', () => {
+        const none: WeekSchedule = {
+            monday: null, tuesday: null, wednesday: null, thursday: null, friday: null,
+        }
+        const errors = validatePeriod('', none, undefined)
+        expect(errors.validFrom).toBeDefined()
+        expect(errors.schedule).toBeDefined()
     })
 })

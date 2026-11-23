@@ -83,14 +83,23 @@ export interface CreateHolidayRequestDto {
 }
 
 export interface PublicHolidayDto {
+  /** @format guid */
+  id?: string;
   /** @format date */
   date?: string;
   name?: string;
+  kind?: string;
 }
 
 export interface ImportResultDto {
   /** @format int32 */
   added?: number;
+}
+
+export interface CreateCompanyDayDto {
+  /** @format date */
+  date?: string;
+  name?: string;
 }
 
 export interface UserDto {
@@ -633,6 +642,40 @@ export class Api<
         method: "POST",
         query: query,
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags PublicHolidays
+     * @name PublicHolidaysAddCompanyDay
+     * @request POST:/api/public-holidays/company
+     */
+    publicHolidaysAddCompanyDay: (
+      data: CreateCompanyDayDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<PublicHolidayDto, ProblemDetails>({
+        path: `/api/public-holidays/company`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags PublicHolidays
+     * @name PublicHolidaysDeleteCompanyDay
+     * @request DELETE:/api/public-holidays/{id}
+     */
+    publicHolidaysDeleteCompanyDay: (id: string, params: RequestParams = {}) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/public-holidays/${id}`,
+        method: "DELETE",
         ...params,
       }),
 

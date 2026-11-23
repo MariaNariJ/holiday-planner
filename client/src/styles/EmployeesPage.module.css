@@ -67,3 +67,15 @@
     color: #1E5631;
     font-weight: 500;
 }
+
+/* "Add company day off" row: inputs and button side by side, button as small as the Import button */
+.addForm {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.addForm label {
+    flex: 1;
+}

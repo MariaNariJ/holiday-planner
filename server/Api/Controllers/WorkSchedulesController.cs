@@ -5,6 +5,7 @@ using LinqToDB;
 using LinqToDB.Async;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Api.Controllers;
 
@@ -32,6 +33,27 @@ public class WorkSchedulesController(AppDataConnection db) : ControllerBase
             return NotFound();
 
         // A user without any schedule yet gets an empty list, not a 404.
+        var schedules = await db.WorkSchedules
+            .Where(s => s.UserId == userId)
+            .ToListAsync();
+
+        var today = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+
+        return Ok(WorkScheduleHistory.Build(schedules, today));
+    }
+    
+    // GET api/me/work-schedules  (the logged-in user's own periods, newest first)
+    // The leading "/" means this route ignores the controller's route above.
+    [HttpGet("/api/me/work-schedules")]
+    [Authorize]
+    [ProducesResponseType<List<WorkScheduleDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<WorkScheduleDto>>> GetMine()
+    {
+        var userId = Guid.Parse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException("User ID missing from JWT."));
+
         var schedules = await db.WorkSchedules
             .Where(s => s.UserId == userId)
             .ToListAsync();

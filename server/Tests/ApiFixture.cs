@@ -18,13 +18,13 @@ public class ApiFixture : IAsyncLifetime
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
     public string ConnectionString => _db.GetConnectionString();
-    public HttpClient CreateAuthenticatedClient(string role = "accounting")
+    public HttpClient CreateAuthenticatedClient(string role = "accounting", Guid? userId = null)
     {
         var client = Factory.CreateClient();
 
         var user = new User
         {
-            Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            Id = userId ?? Guid.Parse("22222222-2222-2222-2222-222222222222"),
             Email = "accounting@test.dk",
             Role = role
         };

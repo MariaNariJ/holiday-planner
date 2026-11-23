@@ -236,6 +236,73 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+    
+        // ---- GET api/me/work-schedules (the logged-in user's own schedule) ----
+
+    [Theory]
+    [InlineData("employee")]
+    [InlineData("accounting")]
+    [InlineData("system_owner")]
+    public async Task Me_returns_own_periods_newest_first_for_any_role(string role)
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2024, 1, 1), new TimeOnly(8, 0), new TimeOnly(15, 24));
+        await InsertScheduleAsync(userId, new DateOnly(2027, 1, 1), new TimeOnly(8, 0), new TimeOnly(12, 0));
+        using var client = fixture.CreateAuthenticatedClient(role, userId);
+
+        var response = await client.GetAsync("/api/me/work-schedules");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var periods = await response.Content.ReadFromJsonAsync<List<WorkScheduleDto>>();
+        Assert.NotNull(periods);
+        Assert.Equal(2, periods.Count);
+        Assert.Equal(new DateOnly(2027, 1, 1), periods[0].ValidFrom);
+        Assert.Null(periods[0].ValidTo);
+        Assert.Equal(new DateOnly(2024, 1, 1), periods[1].ValidFrom);
+        Assert.Equal(new DateOnly(2026, 12, 31), periods[1].ValidTo);
+    }
+
+    [Fact]
+    public async Task Me_never_returns_another_users_periods()
+    {
+        var me = await InsertUserAsync();
+        var someoneElse = await InsertUserAsync();
+        await InsertScheduleAsync(me, new DateOnly(2024, 1, 1), new TimeOnly(8, 0), new TimeOnly(16, 0));
+        await InsertScheduleAsync(someoneElse, new DateOnly(2025, 1, 1), new TimeOnly(9, 0), new TimeOnly(13, 0));
+        await InsertScheduleAsync(someoneElse, new DateOnly(2026, 1, 1), new TimeOnly(9, 0), new TimeOnly(14, 0));
+        using var client = fixture.CreateAuthenticatedClient("employee", me);
+
+        var response = await client.GetAsync("/api/me/work-schedules");
+
+        var periods = await response.Content.ReadFromJsonAsync<List<WorkScheduleDto>>();
+        Assert.NotNull(periods);
+        var only = Assert.Single(periods);
+        Assert.Equal(new DateOnly(2024, 1, 1), only.ValidFrom);
+    }
+
+    [Fact]
+    public async Task Me_for_a_user_without_a_schedule_gives_an_empty_list()
+    {
+        var userId = await InsertUserAsync();
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        var response = await client.GetAsync("/api/me/work-schedules");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var periods = await response.Content.ReadFromJsonAsync<List<WorkScheduleDto>>();
+        Assert.NotNull(periods);
+        Assert.Empty(periods);
+    }
+
+    [Fact]
+    public async Task Me_without_a_token_gives_401()
+    {
+        using var client = fixture.Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/me/work-schedules");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 
     // Inserts a new employee and returns the id.
     private async Task<Guid> InsertUserAsync()

@@ -67,3 +67,11 @@
     color: #1E5631;
     font-weight: 500;
 }
+/* Name opens the employee page */
+.name a {
+    color: inherit;
+    text-decoration: none;
+}
+.name a:hover {
+    text-decoration: underline;
+}

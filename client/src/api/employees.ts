@@ -47,3 +47,8 @@ export async function loadWorkSchedules(userId: string): Promise<WorkSchedulePer
     const res = await api.api.workSchedulesGet(userId)
     return res.data.map(toWorkSchedulePeriod)
 }
+// Logged-in user's own periods, newest first
+export async function loadMyWorkSchedules(): Promise<WorkSchedulePeriod[]> {
+    const res = await api.api.workSchedulesGetMine()
+    return res.data.map(toWorkSchedulePeriod)
+}

@@ -40,14 +40,23 @@ export default function Layout() {
 
     const context: LayoutContext = { refreshPendingCount }
 
-    // Accounting and the system owner get a sidebar
-    if (isAccounting || isSystemOwner) {
-        return (
-            <div className="shell">
-                <aside className="sidebar">
-                    <span className="brand">Business Esbjerg</span>
-                    <nav aria-label="Main menu" className="sidebarNav">
-                        {isAccounting && (
+    const isEmployee = role === 'employee'
+    // Role shown under the name
+    const roleLabel = isAccounting ? 'Accounting' : isSystemOwner ? 'System owner' : 'Employee'
+
+    // Same sidebar for every role; the links depend on the role
+    return (
+        <div className="shell">
+            <aside className="sidebar">
+                <span className="brand">Business Esbjerg</span>
+                <nav aria-label="Main menu" className="sidebarNav">
+                    {isEmployee && (
+                        <>
+                            <NavLink to="/my-holiday">My holiday</NavLink>
+                            <NavLink to="/my-work-schedule">My work schedule</NavLink>
+                        </>
+                    )}
+                    {isAccounting && (
                         <NavLink
                             to="/approvals"
                             aria-label={pendingCount ? `Absence requests, ${pendingCount} pending` : undefined}
@@ -56,49 +65,25 @@ export default function Layout() {
                             {/* Badge only when something is waiting */}
                             {pendingCount ? <span className="badge">{pendingCount}</span> : null}
                         </NavLink>
-                        )}
-                        <NavLink to="/employees">Employees</NavLink>
-                        {isSystemOwner && <NavLink to="/days-off">Days off</NavLink>}
-                    </nav>
-                    <div className="sidebarFooter">
-                        {/* Who is logged in, so accounting and employees can tell them apart */}
-                        <p className="userInfo">
-                            <span className="userName">{userName ?? 'Signed in'}</span>
-                            <span className="userRole">{isAccounting ? 'Accounting' : 'System owner'}</span>
-                        </p>
-                        <button type="button" onClick={handleLogout}>
-                            Sign out
-                        </button>
-                    </div>
-                </aside>
-
-                <main className="content">
-                    <Outlet context={context} />
-                </main>
-            </div>
-        )
-    }
-
-    // Employees keep the top bar
-    return (
-        <>
-            <header className="topbar">
-                <span className="brand">Business Esbjerg</span>
-                <nav aria-label="Main menu">
-                    <NavLink to="/my-holiday">My holiday</NavLink>
+                    )}
+                    {(isAccounting || isSystemOwner) && <NavLink to="/employees">Employees</NavLink>}
+                    {isSystemOwner && <NavLink to="/days-off">Days off</NavLink>}
+                </nav>
+                <div className="sidebarFooter">
+                    {/* Who is logged in */}
                     <p className="userInfo">
                         <span className="userName">{userName ?? 'Signed in'}</span>
-                        <span className="userRole">Employee</span>
+                        <span className="userRole">{roleLabel}</span>
                     </p>
                     <button type="button" onClick={handleLogout}>
                         Sign out
                     </button>
-                </nav>
-            </header>
+                </div>
+            </aside>
 
             <main className="content">
                 <Outlet context={context} />
             </main>
-        </>
+        </div>
     )
 }

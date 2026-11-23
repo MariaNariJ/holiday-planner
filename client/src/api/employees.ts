@@ -1,6 +1,6 @@
 ﻿import { api } from './client'
-import type { UserDto } from './api'
-import type { Employee, NewEmployee, Role } from '../types'
+import type { UserDto, WorkScheduleDto } from './api'
+import type { Employee, NewEmployee, Role, WorkSchedulePeriod } from '../types'
 
 // Narrows the role to our own type
 function toEmployee(dto: UserDto): Employee {
@@ -20,4 +20,30 @@ export async function createEmployee(input: NewEmployee): Promise<Employee> {
         email: input.email.trim(),
     })
     return toEmployee(res.data)
+}
+// One employee; no single-user endpoint yet, so we search the list
+export async function loadEmployee(id: string): Promise<Employee | undefined> {
+    const list = await loadEmployees()
+    return list.find((e) => e.id === id)
+}
+
+// Missing days and end date become null
+function toWorkSchedulePeriod(dto: WorkScheduleDto): WorkSchedulePeriod {
+    return {
+        id: dto.id,
+        validFrom: dto.validFrom,
+        validTo: dto.validTo ?? null,
+        isCurrent: dto.isCurrent,
+        monday: dto.monday ?? null,
+        tuesday: dto.tuesday ?? null,
+        wednesday: dto.wednesday ?? null,
+        thursday: dto.thursday ?? null,
+        friday: dto.friday ?? null,
+    }
+}
+
+// Work schedule periods, newest first
+export async function loadWorkSchedules(userId: string): Promise<WorkSchedulePeriod[]> {
+    const res = await api.api.workSchedulesGet(userId)
+    return res.data.map(toWorkSchedulePeriod)
 }

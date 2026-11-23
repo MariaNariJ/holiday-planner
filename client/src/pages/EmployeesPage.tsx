@@ -5,6 +5,7 @@ import type { Employee } from '../types'
 import { formatDate, workTime } from '../utils/format'
 import styles from '../styles/EmployeesPage.module.css'
 import { getUserRole } from '../utils/auth'
+import { Link } from 'react-router-dom'
 
 export default function EmployeesPage() {
     const [employees, setEmployees] = useState<Employee[]>([])
@@ -92,7 +93,10 @@ export default function EmployeesPage() {
                             <tbody>
                             {sorted.map((e) => (
                                 <tr key={e.id}>
-                                    <td className={styles.name}>{e.fullName}</td>
+                                    <td className={styles.name}>
+                                        {/* Open the employee's page */}
+                                        <Link to={`/employees/${e.id}`}>{e.fullName}</Link>
+                                    </td>
                                     <td>{e.email}</td>
                                     <td>{e.role === 'accounting' ? 'Accounting' : 'Employee'}</td>
                                     <td>{formatDate(e.employmentStart)}</td>

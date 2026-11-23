@@ -1,0 +1,61 @@
+﻿/* List of periods */
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.period {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+}
+
+/* Current stands out */
+.current { border: 2px solid #2e7d4f; }
+
+/* Past is quieter */
+.past { color: var(--muted); }
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.dates { font-weight: 600; }
+
+.hours {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* Status badges */
+.badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+}
+.currentBadge { background: #e3f1e7; color: #1e6b3a; }
+.upcomingBadge { background: #e6eef7; color: var(--navy); }
+.pastBadge { background: var(--cream); color: var(--muted); }
+
+/* Mon to Fri, wraps on small screens */
+.days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.days dt { font-size: 13px; color: var(--muted); }
+.days dd { margin: 2px 0 0; font-size: 14px; }
+
+.off { color: var(--muted); }
+
+.empty { margin: 0; color: var(--muted); }

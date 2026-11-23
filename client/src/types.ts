@@ -57,4 +57,12 @@ export type NewEmployee = Omit<Employee, 'id' | 'weeklyHours'> & {
     temporaryPassword: string
 }
 
+// One work schedule period from the API
+export type WorkSchedulePeriod = WeekSchedule & {
+    id: string
+    validFrom: string
+    validTo: string | null // empty for the latest
+    isCurrent: boolean
+}
+
 

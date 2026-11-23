@@ -1,6 +1,6 @@
 ﻿import { api } from './client'
 import type { UserDto, WorkScheduleDto } from './api'
-import type { Employee, NewEmployee, Role, WorkSchedulePeriod } from '../types'
+import type { Employee, NewEmployee, Role, WeekSchedule, WorkSchedulePeriod } from '../types'
 
 // Narrows the role to our own type
 function toEmployee(dto: UserDto): Employee {
@@ -46,4 +46,13 @@ function toWorkSchedulePeriod(dto: WorkScheduleDto): WorkSchedulePeriod {
 export async function loadWorkSchedules(userId: string): Promise<WorkSchedulePeriod[]> {
     const res = await api.api.workSchedulesGet(userId)
     return res.data.map(toWorkSchedulePeriod)
+}
+// Saves a new period; returns it in the same shape as the history
+export async function addWorkSchedule(
+    userId: string,
+    validFrom: string,
+    schedule: WeekSchedule,
+): Promise<WorkSchedulePeriod> {
+    const res = await api.api.workSchedulesCreate(userId, { validFrom, ...schedule })
+    return toWorkSchedulePeriod(res.data)
 }

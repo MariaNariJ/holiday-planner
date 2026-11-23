@@ -55,3 +55,35 @@
 }
 
 .empty { color: var(--muted); }
+
+/* Title with button */
+.sectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.sectionHeader .sectionTitle { margin: 0; }
+
+/* Same style as + Add employee */
+.addButton {
+    font: inherit;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #fff;
+    cursor: pointer;
+}
+
+/* Saved message */
+.notice {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #e3f1e7;
+    color: #1e6b3a;
+}

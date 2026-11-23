@@ -58,6 +58,7 @@ export default function Layout() {
                         </NavLink>
                         )}
                         <NavLink to="/employees">Employees</NavLink>
+                        {isSystemOwner && <NavLink to="/days-off">Days off</NavLink>}
                     </nav>
                     <div className="sidebarFooter">
                         {/* Who is logged in, so accounting and employees can tell them apart */}

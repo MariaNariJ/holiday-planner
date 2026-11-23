@@ -8,6 +8,7 @@ import { getUserRole, homePath } from './utils/auth'
 import EmployeesPage from './pages/EmployeesPage'
 import EmployeeDetailPage from './pages/EmployeeDetailPage'
 import type { Role } from './types'
+import DaysOffPage from './pages/DaysOffPage'
 
 
 // Only lets in the given roles; everyone else goes to their own start page.
@@ -33,6 +34,8 @@ export default function App() {
                 <Route path="/employees" element={<RequireRole roles={['accounting', 'system_owner']}><EmployeesPage /></RequireRole>} />
                 {/* One employee; same roles as the list */}
                 <Route path="/employees/:id" element={<RequireRole roles={['accounting', 'system_owner']}><EmployeeDetailPage /></RequireRole>} />
+                {/* Only the system owner manages days off */}
+                <Route path="/days-off" element={<RequireRole roles={['system_owner']}><DaysOffPage /></RequireRole>} />
             </Route>
 
             {/* Anything else goes to login */}

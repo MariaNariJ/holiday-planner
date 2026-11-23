@@ -9,6 +9,7 @@ import EmployeesPage from './pages/EmployeesPage'
 import EmployeeDetailPage from './pages/EmployeeDetailPage'
 import type { Role } from './types'
 import DaysOffPage from './pages/DaysOffPage'
+import MyWorkSchedulePage from './pages/MyWorkSchedulePage'
 
 
 // Only lets in the given roles; everyone else goes to their own start page.
@@ -21,13 +22,15 @@ function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }
 export default function App() {
     return (
         <Routes>
-            {/* No top bar for login */}
+            {/* No sidebar for login */}.
             <Route path="/login" element={<LoginPage />} />
 
-            {/* All other pages share the layout with the top bar */}
+            {/* All other pages share the layout with the sidebar */}
             <Route element={<Layout />}>
                 {/* Only employees have My holiday; accounting goes to Approvals */}
                 <Route path="/my-holiday" element={<RequireRole roles={['employee']}><MyHolidayPage /></RequireRole>} />
+                {/* Employee's own schedule */}
+                <Route path="/my-work-schedule" element={<RequireRole roles={['employee']}><MyWorkSchedulePage /></RequireRole>} />
                 {/* Only accounting may open Approvals; employees are sent to their own page */}
                 <Route path="/approvals" element={<RequireRole roles={['accounting']}><ApprovalsPage /></RequireRole>} />
                 {/* Accounting may look, only the system owner may change (button is hidden for accounting) */}

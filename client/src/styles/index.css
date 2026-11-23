@@ -24,17 +24,7 @@ h1, h2 {
 }
 h1 { font-size: 36px; font-weight: 800; }
 
-/* Top bar */
-.topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 32px;
-  background: #FFFFFF;
-  border-bottom: 1px solid var(--border);
-}
+/* Logo text */
 .brand {
   font-family: 'Barlow Semi Condensed', sans-serif;
   font-weight: 800;
@@ -42,19 +32,8 @@ h1 { font-size: 36px; font-weight: 800; }
   text-transform: uppercase;
   color: var(--navy);
 }
-.topbar nav { display: flex; gap: 4px; }
-.topbar a {
-  padding: 10px 14px;
-  border-radius: 6px;
-  color: var(--text);
-  text-decoration: none;
-  font-weight: 500;
-}
-.topbar a:hover { background: var(--cream); }
-.topbar a.active { color: var(--navy); font-weight: 600; box-shadow: inset 0 -3px 0 var(--rust); }
 
 /* Sign out is a button (it clears the token), but should look like the links */
-.topbar nav button,
 .sidebarFooter button {
   padding: 10px 14px;
   border: none;
@@ -65,7 +44,6 @@ h1 { font-size: 36px; font-weight: 800; }
   font-weight: 500;
   cursor: pointer;
 }
-.topbar nav button:hover,
 .sidebarFooter button:hover { background: var(--cream); }
 
 /* Page content */
@@ -74,7 +52,7 @@ h1 { font-size: 36px; font-weight: 800; }
   margin: 0 auto;
   padding: 32px;
 }
-/* Accounting layout: sidebar on the left, page on the right */
+/* Sidebar on the left, page on the right */
 .shell {
   display: grid;
   grid-template-columns: 240px 1fr;
@@ -111,7 +89,7 @@ h1 { font-size: 36px; font-weight: 800; }
   font-weight: 500;
 }
 .sidebarNav a:hover { background: var(--cream); }
-/* Same rust accent as the top bar, but on the left edge */
+/* Rust accent on the left edge */
 .sidebarNav a.active {
   background: var(--cream);
   color: var(--navy);
@@ -172,4 +150,3 @@ h1 { font-size: 36px; font-weight: 800; }
 }
 .userRole { font-size: 13px; color: var(--muted); }
 .sidebarFooter .userInfo { padding: 0 14px 8px; }
-.topbar nav { align-items: center; }

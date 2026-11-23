@@ -56,6 +56,14 @@
 
 .empty { color: var(--muted); }
 
+/* Text under the page title */
+.lead {
+    margin: 4px 0 20px;
+    color: var(--muted);
+}
+
+/* No top space when facts come first */
+.factsFirst { margin-top: 0; }
 /* Title with button */
 .sectionHeader {
     display: flex;

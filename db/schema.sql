@@ -35,7 +35,8 @@ CREATE TABLE holiday_requests (
 CREATE TABLE public_holidays (
                                  id    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
                                  date  date NOT NULL UNIQUE,
-                                 name  text NOT NULL
+                                 name  text NOT NULL,
+                                 kind  text NOT NULL DEFAULT 'public' CHECK (kind IN ('public', 'company'))
 );
 
 CREATE TABLE work_schedules (

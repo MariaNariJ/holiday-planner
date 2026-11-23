@@ -8,7 +8,7 @@ public class PublicHolidaysImportTests(ApiFixture fixture) : IClassFixture<ApiFi
     [Fact]
     public async Task Importing_twice_does_not_create_duplicates()
     {
-        using var client = fixture.CreateAuthenticatedClient("accounting");
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
 
         // First import: the 2 public holidays are new (Banklukkedag is filtered out)
         var first = await client.PostAsync("/api/public-holidays/import?year=2027", null);

@@ -13,4 +13,7 @@ public class PublicHoliday
 
     [Column("name"), NotNull]
     public string Name { get; set; } = string.Empty;   // e.g. "Christmas Day" or "Company day off"
+    
+    [Column("kind"), NotNull]
+    public string Kind { get; set; } = "public";       // "public" (Danish holiday) or "company" (company day off)
 }

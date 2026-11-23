@@ -3,12 +3,6 @@
 // Business Esbjerg work schedule: hours per weekday (0 = Sunday, 6 = Saturday)
 const hoursPerWeekday = [0, 7.5, 7.5, 7.5, 7.5, 7, 0]
 
-// Sample public holidays and company days off until the API is ready
-export const publicHolidays = [
-    '2026-12-24', '2026-12-25', '2026-12-31',
-    '2027-01-01', '2027-03-25', '2027-03-26', '2027-03-29',
-    '2027-05-06', '2027-05-17',
-]
 
 // "2026-12-29" from a Date, using local time
 function toIsoDate(date: Date): string {
@@ -17,7 +11,8 @@ function toIsoDate(date: Date): string {
     return `${date.getFullYear()}-${month}-${day}`
 }
 
-export function calculateHolidayHours(fromDate: string, toDate: string, holidays = publicHolidays) {
+// holidays = dates like "2026-12-24" (public holidays and company days off from the API)
+export function calculateHolidayHours(fromDate: string, toDate: string, holidays: string[]) {
     const result = { days: 0, hours: 0 }
     if (!fromDate || !toDate || toDate < fromDate) return result
 

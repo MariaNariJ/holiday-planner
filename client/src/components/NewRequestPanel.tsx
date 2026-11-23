@@ -20,8 +20,29 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     const [isSending, setIsSending] = useState(false)
     const [serverErrors, setServerErrors] = useState<string[]>([])
 
+    // Public holidays and company days off; loaded once when the panel opens
+    const [holidays, setHolidays] = useState<string[]>([])
+
+    // Requests are always in the future, so this year and the next two are enough
+    useEffect(() => {
+        let ignore = false
+        const thisYear = new Date().getFullYear()
+
+        Promise.all([0, 1, 2].map((i) => api.api.publicHolidaysGet({ year: thisYear + i })))
+            .then((results) => {
+                if (!ignore) setHolidays(results.flatMap((res) => res.data.map((h) => h.date ?? '')))
+            })
+            .catch(() => {
+                // The preview then counts holidays as working days; the server still calculates correctly
+            })
+
+        return () => {
+            ignore = true
+        }
+    }, [])
+
     const hasDates = fromDate !== '' && toDate !== ''
-    const { days, hours } = calculateHolidayHours(fromDate, toDate)
+    const { days, hours } = calculateHolidayHours(fromDate, toDate, holidays)
     const balanceAfter = available[account] - hours
     const checks = hasDates ? checkRequest(account, fromDate, toDate, days, hours, available[account]) : []
     const isValid = hasDates && checks.every((c) => c.ok)
@@ -128,7 +149,7 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                             />
                         </label>
                     </div>
-                    <p className={styles.hint}>Whole days only. Weekends and public holidays are skipped.</p>
+                    <p className={styles.hint}>Whole days only. Weekends, public holidays and company days off are skipped.</p>
 
                     <div className={styles.summary} aria-live="polite">
                         <div className={styles.stat}>

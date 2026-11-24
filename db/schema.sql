@@ -61,3 +61,23 @@ CREATE TABLE work_schedules (
                                 CHECK ((thu_from IS NULL) = (thu_to IS NULL) AND (thu_from IS NULL OR thu_to > thu_from)),
                                 CHECK ((fri_from IS NULL) = (fri_to IS NULL) AND (fri_from IS NULL OR fri_to > fri_from))
 );
+
+-- Holiday rules: one row per value of a rule, valid from a date.
+-- A new value is added as a new row, so old values (and old balances) never change.
+CREATE TABLE holiday_rules (
+                               id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                               key         text NOT NULL,
+                               value       numeric(10,3) NOT NULL CHECK (value >= 0),
+                               valid_from  date NOT NULL,
+                               created_at  timestamptz NOT NULL DEFAULT now(),
+                               UNIQUE (key, valid_from)
+);
+
+-- Business Esbjerg's rules since the Holiday Act of 1 September 2020
+INSERT INTO holiday_rules (key, value, valid_from)
+VALUES ('weeks_1_5_days_per_month', 2.08, '2020-09-01'),
+       ('week_6_hours_per_month', 3.083, '2020-09-01'),
+       ('main_holiday_days', 15, '2020-09-01'),
+       ('notice_months_main_holiday', 3, '2020-09-01'),
+       ('notice_months_other_holiday', 1, '2020-09-01'),
+       ('max_debt_days', 5, '2020-09-01');

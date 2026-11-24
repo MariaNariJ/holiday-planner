@@ -143,16 +143,6 @@ export interface WeekdayHoursInputDto {
   to?: string;
 }
 
-export interface WeatherForecast {
-  /** @format date */
-  date?: string;
-  /** @format int32 */
-  temperatureC?: number;
-  /** @format int32 */
-  temperatureF?: number;
-  summary?: string | null;
-}
-
 export interface WorkScheduleDto {
   /**
    * @format guid
@@ -757,22 +747,6 @@ export class Api<
     workSchedulesGetMine: (params: RequestParams = {}) =>
       this.request<WorkScheduleDto[], any>({
         path: `/api/me/work-schedules`,
-        method: "GET",
-        format: "json",
-        ...params,
-      }),
-  };
-  weatherForecast = {
-    /**
-     * No description
-     *
-     * @tags WeatherForecast
-     * @name WeatherForecastGet
-     * @request GET:/WeatherForecast
-     */
-    weatherForecastGet: (params: RequestParams = {}) =>
-      this.request<WeatherForecast[], any>({
-        path: `/WeatherForecast`,
         method: "GET",
         format: "json",
         ...params,

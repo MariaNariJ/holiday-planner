@@ -82,6 +82,27 @@ export interface CreateHolidayRequestDto {
   comment?: string | null;
 }
 
+export interface HolidayRuleDto {
+  /** @format guid */
+  id?: string;
+  key?: string;
+  /** @format decimal */
+  value?: number;
+  /** @format date */
+  validFrom?: string;
+  /** @format date */
+  validTo?: string | null;
+  isCurrent?: boolean;
+}
+
+export interface CreateHolidayRuleDto {
+  key?: string;
+  /** @format decimal */
+  value?: number;
+  /** @format date */
+  validFrom?: string;
+}
+
 export interface PublicHolidayDto {
   /** @format guid */
   id?: string;
@@ -598,6 +619,38 @@ export class Api<
       this.request<void, ProblemDetails>({
         path: `/api/holiday-requests/${id}/cancel`,
         method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRules
+     * @name HolidayRulesGetAll
+     * @request GET:/api/holiday-rules
+     */
+    holidayRulesGetAll: (params: RequestParams = {}) =>
+      this.request<HolidayRuleDto[], any>({
+        path: `/api/holiday-rules`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRules
+     * @name HolidayRulesAdd
+     * @request POST:/api/holiday-rules
+     */
+    holidayRulesAdd: (data: CreateHolidayRuleDto, params: RequestParams = {}) =>
+      this.request<HolidayRuleDto, ProblemDetails>({
+        path: `/api/holiday-rules`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
         ...params,
       }),
 

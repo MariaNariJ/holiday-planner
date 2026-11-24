@@ -68,6 +68,7 @@ export default function Layout() {
                     )}
                     {(isAccounting || isSystemOwner) && <NavLink to="/employees">Employees</NavLink>}
                     {isSystemOwner && <NavLink to="/days-off">Days off</NavLink>}
+                    {isSystemOwner && <NavLink to="/rules">Holiday rules</NavLink>}
                 </nav>
                 <div className="sidebarFooter">
                     {/* Who is logged in */}

@@ -6,6 +6,7 @@ using LinqToDB;
 using LinqToDB.Async;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Api.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Api.Controllers;
@@ -46,8 +47,15 @@ public class HolidayRequestsController(AppDataConnection db) : ControllerBase
             .Select(h => h.Date)
             .ToListAsync();
 
-        // Hours are calculated on the server, never sent by the client.
-        var (days, hours) = HolidayCalculator.Calculate(input.FromDate, input.ToDate, holidays.ToHashSet());
+        // The hours follow the employee's work schedule.
+        var schedules = await db.WorkSchedules.Where(s => s.UserId == CurrentUserId).ToListAsync();
+        var schedule = WorkScheduleMapping.ToScheduleHours(schedules);
+
+// Hours are calculated on the server, never sent by the client.
+        var (days, hours) = HolidayCalculator.Calculate(input.FromDate, input.ToDate, holidays.ToHashSet(), schedule);
+
+        if (days == 0)
+            return BadRequest("The period contains no working days.");
 
         if (days == 0)
             return BadRequest("The period contains no working days.");

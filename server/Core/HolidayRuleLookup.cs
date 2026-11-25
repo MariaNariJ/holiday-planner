@@ -1,0 +1,32 @@
+namespace Core;
+
+// The names of the rules, so nobody mistypes them
+public static class HolidayRuleKeys
+{
+    public const string Weeks1To5DaysPerMonth = "weeks_1_5_days_per_month";
+    public const string Week6HoursPerMonth = "week_6_hours_per_month";
+    public const string MainHolidayDays = "main_holiday_days";
+    public const string NoticeMonthsMainHoliday = "notice_months_main_holiday";
+    public const string NoticeMonthsOtherHoliday = "notice_months_other_holiday";
+    public const string MaxDebtDays = "max_debt_days";
+
+    public static readonly string[] All =
+    [
+        Weeks1To5DaysPerMonth, Week6HoursPerMonth, MainHolidayDays,
+        NoticeMonthsMainHoliday, NoticeMonthsOtherHoliday, MaxDebtDays,
+    ];
+}
+
+// One value of a rule, valid from a date until the next value starts
+public record RuleValue(string Key, decimal Value, DateOnly ValidFrom);
+
+public static class HolidayRuleLookup
+{
+    // The value that applies on a date: the newest one that has started. Null if none has started yet.
+    public static decimal? ValueOn(IEnumerable<RuleValue> values, string key, DateOnly date) =>
+        values
+            .Where(v => v.Key == key && v.ValidFrom <= date)
+            .OrderByDescending(v => v.ValidFrom)
+            .Select(v => (decimal?)v.Value)
+            .FirstOrDefault();
+}

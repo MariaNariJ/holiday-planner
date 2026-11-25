@@ -1,0 +1,84 @@
+using Api.Dtos;
+using Infrastructure;
+using LinqToDB;
+using LinqToDB.Async;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Core;
+using Infrastructure.Entities;
+
+namespace Api.Controllers;
+
+// Reading the rules: everyone logged in. Adding a new value: system owner only.
+[ApiController]
+[Authorize]
+[Route("api/holiday-rules")]
+public class HolidayRulesController(AppDataConnection db) : ControllerBase
+{
+    // "Today" must be the Danish date, because the server (Render) runs in UTC.
+    private static readonly TimeZoneInfo Denmark = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
+    private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+
+    // GET api/holiday-rules   (every value of every rule, grouped by rule, newest first)
+    [HttpGet]
+    [ProducesResponseType<List<HolidayRuleDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<HolidayRuleDto>>> GetAll()
+    {
+        var rows = await db.HolidayRules.ToListAsync();
+        var today = Today;
+        var result = new List<HolidayRuleDto>();
+
+        foreach (var group in rows.GroupBy(r => r.Key).OrderBy(g => g.Key))
+        {
+            var oldestFirst = group.OrderBy(r => r.ValidFrom).ToList();
+
+            for (var i = 0; i < oldestFirst.Count; i++)
+            {
+                var rule = oldestFirst[i];
+                // A value ends the day before the next one starts
+                DateOnly? validTo = i + 1 < oldestFirst.Count ? oldestFirst[i + 1].ValidFrom.AddDays(-1) : null;
+                var isCurrent = rule.ValidFrom <= today && (validTo is null || today <= validTo);
+
+                result.Add(new HolidayRuleDto(rule.Id, rule.Key, rule.Value, rule.ValidFrom, validTo, isCurrent));
+            }
+        }
+
+        // Inside each rule: newest value first
+        return Ok(result.OrderBy(r => r.Key).ThenByDescending(r => r.ValidFrom).ToList());
+    }
+    // POST api/holiday-rules   body: { "key": "weeks_1_5_days_per_month", "value": 2.16, "validFrom": "2027-01-01" }
+    [HttpPost]
+    [Authorize(Roles = "system_owner")]
+    [ProducesResponseType<HolidayRuleDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<HolidayRuleDto>> Add(CreateHolidayRuleDto input)
+    {
+        if (!HolidayRuleKeys.All.Contains(input.Key))
+            return Problem(title: "Unknown rule.", detail: $"'{input.Key}' is not a holiday rule.", statusCode: 400);
+
+        // A new value may never change the past
+        if (input.ValidFrom <= Today)
+            return Problem(title: "Invalid start date.",
+                detail: "A new value must start after today, so past holiday is never recalculated.",
+                statusCode: 400);
+
+        // Like work schedule periods: a new value can only be added after the newest one
+        if (await db.HolidayRules.AnyAsync(r => r.Key == input.Key && r.ValidFrom >= input.ValidFrom))
+            return Problem(title: "Invalid start date.",
+                detail: $"This rule already has a value from {input.ValidFrom:d MMM yyyy} or later.",
+                statusCode: 409);
+
+        var rule = new HolidayRule
+        {
+            Id = Guid.NewGuid(),
+            Key = input.Key,
+            Value = input.Value,
+            ValidFrom = input.ValidFrom,
+        };
+        await db.InsertAsync(rule);
+
+        // The new value is always the newest one, so it has no end date and hasn't started yet
+        return Created("/api/holiday-rules", new HolidayRuleDto(rule.Id, rule.Key, rule.Value, rule.ValidFrom, null, false));
+    }
+}

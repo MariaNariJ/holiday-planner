@@ -11,4 +11,5 @@ public class AppDataConnection(DataOptions<AppDataConnection> options)
     public ITable<HolidayRequest> HolidayRequests => this.GetTable<HolidayRequest>();
     public ITable<PublicHoliday> PublicHolidays => this.GetTable<PublicHoliday>();
     public ITable<WorkSchedule> WorkSchedules => this.GetTable<WorkSchedule>();
+    public ITable<HolidayRule> HolidayRules => this.GetTable<HolidayRule>();
 }

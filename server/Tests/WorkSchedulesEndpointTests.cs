@@ -202,8 +202,9 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // Case clarification: accounting may also change the schedule
     [Fact]
-    public async Task Accounting_cannot_add_a_period()
+    public async Task Accounting_can_add_a_period()
     {
         var userId = await InsertUserAsync();
         using var client = fixture.CreateAuthenticatedClient("accounting");
@@ -211,7 +212,7 @@ public class WorkSchedulesEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
         var response = await client.PostAsJsonAsync(
             $"/api/users/{userId}/work-schedules", NewPeriod(new DateOnly(2027, 1, 1)));
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]

@@ -97,4 +97,15 @@ public class EarnedWeek6Tests
         Assert.Throws<InvalidOperationException>(() =>
             EarnedWeek6.Earned(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), Schedule(FullTime), []));
     }
+    
+    // Days are the same, hours follow the schedule
+    [Fact]
+    public void Full_time_and_half_time_earn_the_same_days()
+    {
+        var full = EarnedWeek6.Earned(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), Schedule(FullTime), Rules);
+        var half = EarnedWeek6.Earned(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), Schedule(HalfTime), Rules);
+
+        Assert.Equal(0.4166m, Math.Round(full[0].Days, 4));
+        Assert.Equal(full[0].Days, half[0].Days);
+    }
 }

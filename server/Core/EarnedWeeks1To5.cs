@@ -1,7 +1,7 @@
 namespace Core;
 
 // Holiday earned in one month for the weeks 1–5 account.
-public record EarnedMonth(DateOnly Month, decimal Days, decimal Hours, DateOnly ExpiresOn);
+public record EarnedMonth(DateOnly Month, decimal Days, decimal Hours, DateOnly UsableFrom, DateOnly ExpiresOn);
 
 public static class EarnedWeeks1To5
 {
@@ -26,7 +26,8 @@ public static class EarnedWeeks1To5
             var days = rate * ShareOfMonthEmployed(employmentStart, month, lastDay);
             var hours = days * schedule.WeeklyHours(lastDay) / 5;
 
-            result.Add(new EarnedMonth(month, days, hours, ExpiresOn(month)));
+            // Usable straight away
+            result.Add(new EarnedMonth(month, days, hours, month, ExpiresOn(month)));
             month = month.AddMonths(1);
         }
 

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "bun test src",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "generate-api": "swagger-typescript-api generate -p http://localhost:5228/swagger/v1/swagger.json -o ./src/api -n api.ts"
   },
@@ -17,7 +18,7 @@
     "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.0",
+    "@playwright/test": "^1.65.1",
     "@types/bun": "^1.4.4",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

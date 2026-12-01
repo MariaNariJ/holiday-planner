@@ -110,4 +110,46 @@ public class HolidayRequestsController(AppDataConnection db) : ControllerBase
 
         return NoContent();
     }
+    
+        // POST api/holiday-requests/{id}/cancellation-request
+    // An approved holiday can only be cancelled through accounting, and only before it starts.
+    [HttpPost("{id:guid}/cancellation-request")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RequestCancellation(Guid id)
+    {
+        // Only find the holiday if it belongs to the current user.
+        var request = await db.HolidayRequests
+            .FirstOrDefaultAsync(r => r.Id == id && r.UserId == CurrentUserId);
+
+        if (request is null)
+            return NotFound();
+
+        if (request.Status != "approved")
+            return BadRequest("Only approved holidays can be cancelled with a cancellation request.");
+
+        // A holiday that starts today has started.
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (request.FromDate <= today)
+            return BadRequest("A holiday that has started cannot be cancelled.");
+
+        var alreadyPending = await db.CancellationRequests
+            .AnyAsync(c => c.HolidayRequestId == id && c.Status == "pending");
+
+        if (alreadyPending)
+            return Conflict("A cancellation request is already pending for this holiday.");
+
+        await db.InsertAsync(new CancellationRequest
+        {
+            Id = Guid.NewGuid(),
+            HolidayRequestId = id,
+            RequestedBy = CurrentUserId,
+            Status = "pending"
+        });
+
+        return NoContent();
+    }
+    
 }

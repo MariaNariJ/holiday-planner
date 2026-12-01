@@ -96,9 +96,11 @@ public class UsersController(AppDataConnection db, PasswordService passwordServi
     private static decimal WeeklyHours(WorkSchedule? s) =>
         s is null
             ? 0m
-            : Hours(s.MonFrom, s.MonTo) + Hours(s.TueFrom, s.TueTo) + Hours(s.WedFrom, s.WedTo)
-              + Hours(s.ThuFrom, s.ThuTo) + Hours(s.FriFrom, s.FriTo);
-
-    private static decimal Hours(TimeOnly? from, TimeOnly? to) =>
-        from is null || to is null ? 0m : Math.Round((decimal)(to.Value - from.Value).TotalHours, 2);
+            : Math.Round(
+                WorkScheduleMapping.Hours(s.MonFrom, s.MonTo)
+                + WorkScheduleMapping.Hours(s.TueFrom, s.TueTo)
+                + WorkScheduleMapping.Hours(s.WedFrom, s.WedTo)
+                + WorkScheduleMapping.Hours(s.ThuFrom, s.ThuTo)
+                + WorkScheduleMapping.Hours(s.FriFrom, s.FriTo),
+                2);
 }

@@ -18,6 +18,7 @@ public static class WorkScheduleMapping
         Hours(s.FriFrom, s.FriTo));
 
     // A day without times is a day off. Minutes are used so that 08:00-15:24 is exactly 7.4 h.
-    private static decimal Hours(TimeOnly? from, TimeOnly? to) =>
+    // Does not round: round only when the value is shown in an API response.
+    public static decimal Hours(TimeOnly? from, TimeOnly? to) =>
         from is null || to is null ? 0m : (decimal)(to.Value - from.Value).TotalMinutes / 60m;
 }

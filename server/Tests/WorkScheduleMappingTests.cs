@@ -65,4 +65,17 @@ public class WorkScheduleMappingTests
         Assert.Equal(7.5m, schedule.HoursOn(Monday));
         Assert.Equal(37m, schedule.WeeklyHours(Monday));
     }
+    
+    // 07:45-15:20 is 7.5833 h. Nothing is rounded here: rounding happens only in the API response.
+    [Fact]
+    public void Hours_are_not_rounded()
+    {
+        var exact = 455m / 60m;
+
+        Assert.Equal(exact, WorkScheduleMapping.Hours(new TimeOnly(7, 45), new TimeOnly(15, 20)));
+
+        var schedule = WorkScheduleMapping.ToScheduleHours([Period(FirstStart, new TimeOnly(7, 45), new TimeOnly(15, 20))]);
+
+        Assert.Equal(exact, schedule.HoursOn(Monday));
+    }
 }

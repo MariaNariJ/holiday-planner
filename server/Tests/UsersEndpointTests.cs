@@ -45,6 +45,22 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
         var period = Assert.Single(periods!);
         Assert.Equal(new DateOnly(2026, 1, 5), period.ValidFrom);
     }
+    
+    // 07:45-15:20 is 7.5833 h a day. The weekly total is rounded once: 37.92, not 5 x 7.58 = 37.90
+    [Fact]
+    public async Task The_weekly_hours_are_rounded_once_on_the_weekly_total()
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+        var oddDay = new { from = "07:45", to = "15:20" };
+        var schedule = new { monday = oddDay, tuesday = oddDay, wednesday = oddDay, thursday = oddDay, friday = oddDay };
+
+        var response = await client.PostAsJsonAsync("/api/users", NewUser(schedule: schedule));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var user = await response.Content.ReadFromJsonAsync<UserDto>();
+        Assert.NotNull(user);
+        Assert.Equal(37.92m, user.WeeklyHours);
+    }
 
     [Fact]
     public async Task The_new_user_can_log_in_with_the_temporary_password()

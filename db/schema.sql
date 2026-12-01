@@ -32,6 +32,24 @@ CREATE TABLE holiday_requests (
                                   CHECK (to_date >= from_date)
 );
 
+-- An employee's request to cancel an approved holiday. Accounting decides.
+-- The holiday request itself only changes when the cancellation is approved.
+CREATE TABLE cancellation_requests (
+                                       id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                                       holiday_request_id  uuid NOT NULL REFERENCES holiday_requests(id),
+                                       requested_by        uuid NOT NULL REFERENCES users(id),
+                                       status              text NOT NULL DEFAULT 'pending'
+                                           CHECK (status IN ('pending', 'approved', 'denied')),
+                                       decided_by          uuid REFERENCES users(id),
+                                       decided_at          timestamptz,
+                                       decision_comment    text,
+                                       created_at          timestamptz NOT NULL DEFAULT now()
+);
+
+-- A holiday can have only one pending cancellation. After a denial the employee can ask again.
+CREATE UNIQUE INDEX one_pending_cancellation_per_holiday
+    ON cancellation_requests (holiday_request_id) WHERE status = 'pending';
+
 CREATE TABLE public_holidays (
                                  id    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
                                  date  date NOT NULL UNIQUE,

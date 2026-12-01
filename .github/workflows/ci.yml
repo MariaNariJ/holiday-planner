@@ -30,3 +30,76 @@ jobs:
       - run: bun run test
       - run: bun run build
         
+  e2e:
+    runs-on: ubuntu-latest
+    # Database only for this run
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: holiday
+          POSTGRES_PASSWORD: ci-only-postgres
+          POSTGRES_DB: holiday
+        ports:
+          - 5432:5432
+        # Wait until Postgres is ready
+        options: >-
+          --health-cmd "pg_isready -U holiday"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ci-only-postgres
+      ConnectionStrings__Default: "Host=localhost;Port=5432;Database=holiday;Username=holiday;Password=ci-only-postgres"
+      Jwt__Key: "CI-only-test-jwt-key-32-characters-long-12345"
+      ASPNETCORE_ENVIRONMENT: Development
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same files Docker loads locally
+      - name: Load schema and seed data
+        run: |
+          psql -h localhost -U holiday -d holiday -f db/schema.sql
+          psql -h localhost -U holiday -d holiday -f db/seed.sql
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Start the API in the background
+      - name: Start API
+        run: |
+          dotnet build server/Api
+          nohup dotnet run --project server/Api --no-build --urls http://localhost:5228 > api.log 2>&1 &
+
+      # Wait until the API answers
+      - name: Wait for API
+        run: |
+          for i in {1..30}; do
+            curl -sf http://localhost:5228/api/Health/db && exit 0
+            sleep 2
+          done
+          cat api.log
+          exit 1
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install client and Playwright
+        working-directory: client
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        working-directory: client
+        run: bun run test:e2e
+        env:
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+
+      # Keep the trace when a test fails
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: client/test-results

@@ -66,6 +66,8 @@ export default function Layout() {
                             {pendingCount ? <span className="badge">{pendingCount}</span> : null}
                         </NavLink>
                     )}
+                    {/* Who is away */}
+                    {(isEmployee || isAccounting) && <NavLink to="/team-calendar">Team calendar</NavLink>}
                     {(isAccounting || isSystemOwner) && <NavLink to="/employees">Employees</NavLink>}
                     {isSystemOwner && <NavLink to="/days-off">Days off</NavLink>}
                     {isSystemOwner && <NavLink to="/rules">Holiday rules</NavLink>}

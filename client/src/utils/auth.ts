@@ -46,3 +46,15 @@ export function homePath(role: string | null): string {
     if (role === 'system_owner') return '/employees'
     return '/login'
 }
+// The logged-in user's id from the token
+export function getUserId(): string | null {
+    const token = sessionStorage.getItem('token')
+    if (!token) return null
+    try {
+        // Middle part of the JWT, base64url
+        const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+        return JSON.parse(atob(payload)).sub ?? null
+    } catch {
+        return null
+    }
+}

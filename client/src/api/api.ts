@@ -123,6 +123,26 @@ export interface CreateCompanyDayDto {
   name?: string;
 }
 
+export interface TeamMemberDto {
+  /**
+   * @format guid
+   * @minLength 1
+   */
+  id: string;
+  /** @minLength 1 */
+  fullName: string;
+  absences: TeamAbsenceDto[];
+}
+
+export interface TeamAbsenceDto {
+  /** @format date */
+  fromDate: string;
+  /** @format date */
+  toDate: string;
+  /** @minLength 1 */
+  status: string;
+}
+
 export interface UserDto {
   /**
    * @format guid
@@ -719,6 +739,30 @@ export class Api<
       this.request<void, ProblemDetails>({
         path: `/api/public-holidays/${id}`,
         method: "DELETE",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TeamCalendar
+     * @name TeamCalendarGet
+     * @request GET:/api/team-calendar
+     */
+    teamCalendarGet: (
+      query?: {
+        /** @format date */
+        from?: string;
+        /** @format date */
+        to?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<TeamMemberDto[], ProblemDetails>({
+        path: `/api/team-calendar`,
+        method: "GET",
+        query: query,
+        format: "json",
         ...params,
       }),
 

@@ -64,5 +64,23 @@ export type WorkSchedulePeriod = WeekSchedule & {
     validTo: string | null // empty for the latest
     isCurrent: boolean
 }
+// One period away in team calendar
+export type TeamAbsence = {
+    fromDate: string
+    toDate: string
+    status: 'approved' | 'pending'
+}
 
+// One employee and periods away
+export type TeamMember = {
+    id: string
+    fullName: string
+    absences: TeamAbsence[]
+}
+
+// One public holiday or company day off
+export type DayOff = {
+    date: string
+    name: string
+}
 

@@ -11,7 +11,7 @@ import type { Role } from './types'
 import DaysOffPage from './pages/DaysOffPage'
 import MyWorkSchedulePage from './pages/MyWorkSchedulePage'
 import RulesPage from './pages/RulesPage'
-
+import TeamCalendarPage from './pages/TeamCalendarPage'
 
 // Only lets in the given roles; everyone else goes to their own start page.
 // Checks the role every time the route renders, not only when App first loads.
@@ -23,7 +23,7 @@ function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }
 export default function App() {
     return (
         <Routes>
-            {/* No sidebar for login */}.
+            {/* No sidebar for login */}
             <Route path="/login" element={<LoginPage />} />
 
             {/* All other pages share the layout with the sidebar */}
@@ -32,6 +32,8 @@ export default function App() {
                 <Route path="/my-holiday" element={<RequireRole roles={['employee']}><MyHolidayPage /></RequireRole>} />
                 {/* Employee's own schedule */}
                 <Route path="/my-work-schedule" element={<RequireRole roles={['employee']}><MyWorkSchedulePage /></RequireRole>} />
+                {/* Who is away; employees and accounting */}
+                <Route path="/team-calendar" element={<RequireRole roles={['employee', 'accounting']}><TeamCalendarPage /></RequireRole>} />
                 {/* Only accounting may open Approvals; employees are sent to their own page */}
                 <Route path="/approvals" element={<RequireRole roles={['accounting']}><ApprovalsPage /></RequireRole>} />
                 {/* Accounting may look, only the system owner may change (button is hidden for accounting) */}

@@ -12,6 +12,8 @@ builder.Services.AddControllers();
 
 builder.Services.AddScoped<PasswordService>();
 
+builder.Services.AddScoped<BalanceService>();
+
 builder.Services.AddScoped<JwtService>();
 
 // JWT Authentication

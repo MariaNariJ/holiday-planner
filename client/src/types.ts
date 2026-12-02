@@ -78,3 +78,9 @@ export type TeamMember = {
     absences: TeamAbsence[]
 }
 
+// One public holiday or company day off
+export type DayOff = {
+    date: string
+    name: string
+}
+

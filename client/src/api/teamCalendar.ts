@@ -1,6 +1,6 @@
 ﻿import { api } from './client'
 import type { TeamAbsenceDto, TeamMemberDto } from './api'
-import type { TeamAbsence, TeamMember } from '../types'
+import type { DayOff, TeamAbsence, TeamMember } from '../types'
 
 // Map one period away
 function toTeamAbsence(dto: TeamAbsenceDto): TeamAbsence {
@@ -24,4 +24,10 @@ function toTeamMember(dto: TeamMemberDto): TeamMember {
 export async function loadTeamCalendar(from: string, to: string): Promise<TeamMember[]> {
     const response = await api.api.teamCalendarGet({ from, to })
     return response.data.map(toTeamMember)
+}
+
+// Public holidays and company days off in a year
+export async function loadDaysOff(year: number): Promise<DayOff[]> {
+    const response = await api.api.publicHolidaysGet({ year })
+    return response.data.map((d) => ({ date: d.date ?? '', name: d.name ?? '' }))
 }

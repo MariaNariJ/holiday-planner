@@ -1,0 +1,68 @@
+using Core;
+using Infrastructure;
+using LinqToDB;
+using LinqToDB.Async;
+
+namespace Api.Services;
+
+// Loads everything the balance needs from the database and runs the calculator.
+public class BalanceService(AppDataConnection db)
+{
+    // Returns null when the user does not exist.
+    public async Task<Balance?> ForUser(Guid userId, DateOnly date)
+    {
+        var data = await Load(userId);
+        return data?.On(date);
+    }
+
+    // The numbers the rules in Create need, as if the new request already existed.
+    public async Task<BalanceCheck?> CheckNewRequest(Guid userId, BookedHoliday request)
+    {
+        var data = await Load(userId);
+        if (data is null) return null;
+
+        var withRequest = data with { Bookings = [.. data.Bookings, request] };
+
+        // The next 31 August on or after the first day of the request.
+        var august31 = new DateOnly(request.From.Year, 8, 31);
+        if (request.From > august31) august31 = august31.AddYears(1);
+
+        var onStart = withRequest.On(request.From);
+        var account = request.Account == BalanceCalculator.Week6Account ? onStart.Week6 : onStart.Weeks1To5;
+        var maxDebtDays = HolidayRuleLookup.ValueOn(data.Rules, HolidayRuleKeys.MaxDebtDays, request.From) ?? 0m;
+
+        return new BalanceCheck(account.AvailableDays, withRequest.On(august31).Weeks1To5.AvailableDays, maxDebtDays);
+    }
+
+    // Everything loaded once, so the balance can be calculated on several dates.
+    private record Data(
+        DateOnly EmploymentStart, ScheduleHours Schedule, List<RuleValue> Rules,
+        List<BookedHoliday> Bookings, HashSet<DateOnly> Holidays)
+    {
+        public Balance On(DateOnly date) =>
+            BalanceCalculator.Calculate(date, EmploymentStart, Schedule, Rules, Bookings, Holidays);
+    }
+
+    private async Task<Data?> Load(Guid userId)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) return null;
+
+        var rules = (await db.HolidayRules.ToListAsync())
+            .Select(r => new RuleValue(r.Key, r.Value, r.ValidFrom)).ToList();
+
+        var schedules = await db.WorkSchedules.Where(s => s.UserId == userId).ToListAsync();
+
+        // Denied and cancelled requests don't count. The stored Hours are not used:
+        // the calculator prices each day again from the schedule.
+        var bookings = (await db.HolidayRequests
+                .Where(r => r.UserId == userId && (r.Status == "approved" || r.Status == "pending"))
+                .ToListAsync())
+            .Select(r => new BookedHoliday(r.FromDate, r.ToDate, r.Account, r.Status == "pending")).ToList();
+
+        // Public holidays and company days off cost nothing, same as in Create.
+        var holidays = (await db.PublicHolidays.Select(h => h.Date).ToListAsync()).ToHashSet();
+
+        return new Data(user.EmploymentStart, WorkScheduleMapping.ToScheduleHours(schedules), rules, bookings, holidays);
+    }
+}

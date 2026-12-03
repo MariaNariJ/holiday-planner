@@ -127,6 +127,31 @@ public class HolidayRequestHoursTests(ApiFixture fixture) : IClassFixture<ApiFix
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+    
+    [Fact]
+    public async Task A_part_day_on_a_public_holiday_is_rejected()
+    {
+        // 2031-03-12 is a Wednesday, a working day in this schedule, but it is made a public holiday here.
+        await InsertPublicHolidayAsync(new DateOnly(2031, 3, 12));
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest("2031-03-12", "09:00:00", "10:00:00"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private async Task InsertPublicHolidayAsync(DateOnly date)
+    {
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+
+        await using var command = new NpgsqlCommand(
+            "insert into public_holidays (date, name) values (@date, 'Test holiday')", connection);
+        command.Parameters.AddWithValue("date", date);
+        await command.ExecuteNonQueryAsync();
+    }
 
     [Fact]
     public async Task Giving_only_one_time_is_rejected()

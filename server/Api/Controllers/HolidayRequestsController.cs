@@ -27,7 +27,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         var requests = await db.HolidayRequests
             .Where(r => r.UserId == CurrentUserId)
             .OrderByDescending(r => r.FromDate)
-            .Select(r => new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment, r.DecisionComment))
+            .Select(r => new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment, r.DecisionComment, r.FromTime, r.ToTime))
             .ToListAsync();
 
         return Ok(requests);
@@ -85,7 +85,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
 
         await db.InsertAsync(request);
 
-        var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.Comment, request.DecisionComment);
+        var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.Comment, request.DecisionComment, request.FromTime, request.ToTime);
         return Created($"api/holiday-requests/{request.Id}", dto);
     }
     

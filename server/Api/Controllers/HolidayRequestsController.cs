@@ -15,7 +15,7 @@ namespace Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/holiday-requests")]
-public class HolidayRequestsController(AppDataConnection db) : ControllerBase
+public class HolidayRequestsController(AppDataConnection db, BalanceService balances) : ControllerBase
 {
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -57,15 +57,16 @@ public class HolidayRequestsController(AppDataConnection db) : ControllerBase
         if (days == 0)
             return BadRequest("The period contains no working days.");
 
-        if (days == 0)
-            return BadRequest("The period contains no working days.");
+        // The real balance, as if this request already existed.
+        var check = await balances.CheckNewRequest(CurrentUserId,
+            new BookedHoliday(input.FromDate, input.ToDate, input.Account, IsPending: true));
 
-        // TODO: Replace with the real balance when "See my holiday balance" is built.
-        var available = input.Account == HolidayRules.Week6 ? 37m : 185m;
+        if (check is null)
+            return Problem(title: "User not found", statusCode: StatusCodes.Status404NotFound);
 
         var errors = HolidayRules.Validate(
             input.Account, input.FromDate, input.ToDate,
-            days, hours, available, DateOnly.FromDateTime(DateTime.Today));
+            days, check, DateOnly.FromDateTime(DateTime.Today));
 
         if (errors.Count > 0)
             return BadRequest(new { errors });

@@ -118,4 +118,14 @@ public class BalanceCalculatorTests
         Assert.Equal(0m, R(On(new DateOnly(2027, 4, 30)).Week6.AvailableHours));
         Assert.Equal(37m, R(On(new DateOnly(2027, 5, 1)).Week6.AvailableHours));
     }
+    
+    [Fact]
+    public void Months_before_the_first_rule_earn_nothing_instead_of_failing()
+    {
+        // Started in January 2020, but the rules start on 1 Sep 2020: only September counts.
+        var balance = BalanceCalculator.Calculate(new DateOnly(2020, 9, 30), new DateOnly(2020, 1, 1),
+            new ScheduleHours([FullTime]), Rules, [], NoPublicHolidays).Weeks1To5;
+
+        Assert.Equal(2.08m, R(balance.AvailableDays));
+    }
 }

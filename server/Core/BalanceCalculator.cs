@@ -30,12 +30,20 @@ public static class BalanceCalculator
         var ruleList = rules.ToList();
         var bookingList = bookings.ToList();
 
+        // Holiday is only counted from the first rule (the holiday law from 1 Sep 2020).
+        // Older months earn nothing here; that holiday expired long ago.
+        DateOnly CountFrom(string key)
+        {
+            var firstRule = ruleList.Where(r => r.Key == key).Select(r => (DateOnly?)r.ValidFrom).Min();
+            return firstRule is { } first && first > employmentStart ? first : employmentStart;
+        }
+
         return new Balance(
             ForAccount(date,
-                EarnedWeeks1To5.Earned(employmentStart, date, schedule, ruleList),
+                EarnedWeeks1To5.Earned(CountFrom(HolidayRuleKeys.Weeks1To5DaysPerMonth), date, schedule, ruleList),
                 bookingList.Where(b => b.Account == Weeks1To5Account), schedule, publicHolidays),
             ForAccount(date,
-                EarnedWeek6.Earned(employmentStart, date, schedule, ruleList),
+                EarnedWeek6.Earned(CountFrom(HolidayRuleKeys.Week6HoursPerMonth), date, schedule, ruleList),
                 bookingList.Where(b => b.Account == Week6Account), schedule, publicHolidays));
     }
 

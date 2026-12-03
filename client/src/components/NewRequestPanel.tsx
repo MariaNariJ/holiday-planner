@@ -1,7 +1,12 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import type { Account, HolidayRequest } from '../types'
 import { calculateHolidayHours, checkRequest } from '../utils/holiday'
 import { api, readServerErrors, toHolidayRequest } from '../api/client'
+import { loadTeamCalendar } from '../api/teamCalendar'
+import { getUserId } from '../utils/auth'
+import { formatDateRange } from '../utils/format'
+import { colleaguesAway, type ColleagueAway } from '../utils/teamCalendar'
 import styles from '../styles/NewRequestPanel.module.css'
 
 type Props = {
@@ -12,6 +17,8 @@ type Props = {
 
 type DisplayCheck = { state: 'ok' | 'bad' | 'todo'; text: string }
 
+// Names shown before "and N more"
+const MaxShown = 3
 export default function NewRequestPanel({ available, onClose, onSubmit }: Props) {
     const [account, setAccount] = useState<Account>('weeks_1_5')
     const [fromDate, setFromDate] = useState('')
@@ -19,9 +26,10 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     const [comment, setComment] = useState('')
     const [isSending, setIsSending] = useState(false)
     const [serverErrors, setServerErrors] = useState<string[]>([])
-
     // Public holidays and company days off; loaded once when the panel opens
     const [holidays, setHolidays] = useState<string[]>([])
+    // Colleagues away, saved with the dates they belong to
+    const [away, setAway] = useState<{ key: string; list: ColleagueAway[] }>({ key: '', list: [] })
 
     // Requests are always in the future, so this year and the next two are enough
     useEffect(() => {
@@ -41,7 +49,28 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         }
     }, [])
 
+    // Look up colleagues away when both dates are picked
+    useEffect(() => {
+        if (fromDate === '' || toDate === '' || fromDate > toDate) return
+        let ignore = false
+        const key = `${fromDate}|${toDate}`
+
+        loadTeamCalendar(fromDate, toDate)
+            .then((members) => {
+                if (!ignore) setAway({ key, list: colleaguesAway(members, getUserId(), fromDate, toDate) })
+            })
+            .catch(() => {
+                // Only information; the request still works without it
+            })
+
+        return () => {
+            ignore = true
+        }
+    }, [fromDate, toDate])
+
     const hasDates = fromDate !== '' && toDate !== ''
+    // Only show the list for the dates now chosen
+    const awayNow = away.key === `${fromDate}|${toDate}` ? away.list : []
     const { days, hours } = calculateHolidayHours(fromDate, toDate, holidays)
     const balanceAfter = available[account] - hours
     const checks = hasDates ? checkRequest(account, fromDate, toDate, days, hours, available[account]) : []
@@ -176,6 +205,34 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                             </li>
                         ))}
                     </ul>
+
+                    {/* Who else is away; only information */}
+                    <div aria-live="polite">
+                        {hasDates && awayNow.length > 0 && (
+                            <div className={styles.alsoAway}>
+                                <p className={styles.alsoAwayTitle}>
+                                    {awayNow.length === 1 ? '1 colleague is also away' : `${awayNow.length} colleagues are also away`}
+                                </p>
+                                <ul>
+                                    {awayNow.slice(0, MaxShown).map((c) => (
+                                        <li key={`${c.name}-${c.fromDate}`}>
+                                            {c.name} · {formatDateRange(c.fromDate, c.toDate)}
+                                            {c.status === 'pending' && ' (pending)'}
+                                        </li>
+                                    ))}
+                                </ul>
+                                {awayNow.length > MaxShown && (
+                                    <p className={styles.alsoAwayMore}>and {awayNow.length - MaxShown} more</p>
+                                )}
+                                <Link
+                                    to={`/team-calendar?month=${fromDate.slice(0, 7)}`}
+                                    className={styles.alsoAwayLink}
+                                >
+                                    {awayNow.length > MaxShown ? 'See all in team calendar' : 'See team calendar'}
+                                </Link>
+                            </div>
+                        )}
+                    </div>
 
                     <label className={`${styles.field} ${styles.commentField}`}>
                         Comment (optional)

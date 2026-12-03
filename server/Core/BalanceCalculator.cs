@@ -29,14 +29,8 @@ public static class BalanceCalculator
     {
         var ruleList = rules.ToList();
         var bookingList = bookings.ToList();
-
-        // Holiday is only counted from the first rule (the holiday law from 1 Sep 2020).
-        // Older months earn nothing here; that holiday expired long ago.
-        DateOnly CountFrom(string key)
-        {
-            var firstRule = ruleList.Where(r => r.Key == key).Select(r => (DateOnly?)r.ValidFrom).Min();
-            return firstRule is { } first && first > employmentStart ? first : employmentStart;
-        }
+        
+        DateOnly CountFrom(string key) => FirstCountedDay(ruleList, key, employmentStart);
 
         return new Balance(
             ForAccount(date,
@@ -46,18 +40,26 @@ public static class BalanceCalculator
                 EarnedWeek6.Earned(CountFrom(HolidayRuleKeys.Week6HoursPerMonth), date, schedule, ruleList),
                 bookingList.Where(b => b.Account == Week6Account), schedule, publicHolidays));
     }
+    // Holiday is only counted from the first rule (the holiday law from 1 Sep 2020).
+    // Older months earn nothing here; that holiday expired long ago.
+    
+    internal static DateOnly FirstCountedDay(List<RuleValue> rules, string key, DateOnly employmentStart)
+    {
+        var firstRule = rules.Where(r => r.Key == key).Select(r => (DateOnly?)r.ValidFrom).Min();
+        return firstRule is { } first && first > employmentStart ? first : employmentStart;
+    }
 
     // Holiday earned in one month, and how much of it has been taken.
-    private class Pot(EarnedMonth earned)
+    internal class Pot(EarnedMonth earned)
     {
         public EarnedMonth Earned { get; } = earned;
         public decimal Used { get; set; }
         public decimal Pending { get; set; }
         public decimal Left => Earned.Days - Used - Pending;
     }
-
-    private static AccountBalance ForAccount(
-        DateOnly date,
+    
+    // Each holiday day takes from the pot that expires first. What no pot can cover is debt.
+    internal static (List<Pot> Pots, decimal DebtUsed, decimal DebtPending) Allocate(
         List<EarnedMonth> earned,
         IEnumerable<BookedHoliday> bookings,
         ScheduleHours schedule,
@@ -87,6 +89,18 @@ public static class BalanceCalculator
             if (isPending) debtPending += left; else debtUsed += left;
         }
 
+        return (pots, debtUsed, debtPending);
+    }
+    
+    private static AccountBalance ForAccount(
+        DateOnly date,
+        List<EarnedMonth> earned,
+        IEnumerable<BookedHoliday> bookings,
+        ScheduleHours schedule,
+        ISet<DateOnly> publicHolidays)
+    {
+        var (pots, debtUsed, debtPending) = Allocate(earned, bookings, schedule, publicHolidays);
+
         // Only holiday that is usable and not expired on the date counts.
         var valid = pots.Where(p => p.Earned.UsableFrom <= date && p.Earned.ExpiresOn >= date).ToList();
         var earnedDays = valid.Sum(p => p.Earned.Days);
@@ -108,7 +122,7 @@ public static class BalanceCalculator
 
     // Each working day of each booking, in days: its hours divided by the day length then.
     // Same skipping rules as HolidayCalculator: days off and public holidays cost nothing.
-    private static IEnumerable<(DateOnly Day, decimal Days, bool IsPending)> HolidayDays(
+    internal static IEnumerable<(DateOnly Day, decimal Days, bool IsPending)> HolidayDays(
         IEnumerable<BookedHoliday> bookings, ScheduleHours schedule, ISet<DateOnly> publicHolidays)
     {
         foreach (var booking in bookings)

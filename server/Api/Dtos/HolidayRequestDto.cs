@@ -11,4 +11,6 @@ public record HolidayRequestDto(
     [property: Required] decimal Hours,
     [property: Required] string Status,
     string? Comment,
-    string? DecisionComment);
+    string? DecisionComment,
+    TimeOnly? FromTime = null,
+    TimeOnly? ToTime = null);

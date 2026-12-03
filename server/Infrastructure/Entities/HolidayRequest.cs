@@ -19,6 +19,12 @@ public class HolidayRequest
 
     [Column("to_date")]
     public DateOnly ToDate { get; set; }
+    
+    [Column("from_time")]
+    public TimeOnly? FromTime { get; set; }
+
+    [Column("to_time")]
+    public TimeOnly? ToTime { get; set; }
 
     [Column("hours")]
     public decimal Hours { get; set; }

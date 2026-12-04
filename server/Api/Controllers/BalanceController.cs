@@ -45,4 +45,37 @@ public class BalanceController(BalanceService balances) : ControllerBase
         Math.Round(a.PendingHours, 2),
         Math.Round(a.AvailableHours, 2),
         a.NextExpiry);
+    
+    // GET api/me/ledger?to=2027-05-01  (any logged-in user, own ledger)
+    [HttpGet("api/me/ledger")]
+    public Task<ActionResult<LedgerDto>> GetMyLedger([FromQuery] DateOnly? to) =>
+        GetLedger(CurrentUserId, to);
+
+    // GET api/users/{id}/ledger?to=2027-05-01  (accounting and system owner)
+    [HttpGet("api/users/{id:guid}/ledger")]
+    [Authorize(Roles = "accounting,system_owner")]
+    public Task<ActionResult<LedgerDto>> GetLedgerForUser(Guid id, [FromQuery] DateOnly? to) =>
+        GetLedger(id, to);
+
+    private async Task<ActionResult<LedgerDto>> GetLedger(Guid userId, DateOnly? to)
+    {
+        var upTo = to ?? Today;
+        var ledger = await balances.LedgerForUser(userId, upTo);
+
+        if (ledger is null)
+            return Problem(title: "User not found", statusCode: StatusCodes.Status404NotFound);
+
+        return Ok(new LedgerDto(
+            upTo,
+            ledger.Weeks1To5.Select(m => ToDto(m)).ToList(),
+            ledger.Week6.Select(m => ToDto(m)).ToList()));
+    }
+
+    private static LedgerMonthDto ToDto(LedgerMonth m) => new(
+        m.Month,
+        Math.Round(m.Earned, 2),
+        Math.Round(m.Used, 2),
+        Math.Round(m.Expired, 2),
+        Math.Round(m.Transferred, 2),
+        Math.Round(m.Balance, 2));
 }

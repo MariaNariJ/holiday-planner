@@ -14,6 +14,15 @@ public class BalanceService(AppDataConnection db)
         var data = await Load(userId);
         return data?.On(date);
     }
+    
+    // The ledger per month up to a date. Returns null when the user does not exist.
+    public async Task<Ledger?> LedgerForUser(Guid userId, DateOnly upTo)
+    {
+        var data = await Load(userId);
+        return data is null
+            ? null
+            : HolidayLedger.Calculate(upTo, data.EmploymentStart, data.Schedule, data.Rules, data.Bookings, data.Holidays);
+    }
 
     // The numbers the rules in Create need, as if the new request already existed.
     public async Task<BalanceCheck?> CheckNewRequest(Guid userId, BookedHoliday request)

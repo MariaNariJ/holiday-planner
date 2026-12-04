@@ -27,10 +27,28 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         var requests = await db.HolidayRequests
             .Where(r => r.UserId == CurrentUserId)
             .OrderByDescending(r => r.FromDate)
-            .Select(r => new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment, r.DecisionComment, r.FromTime, r.ToTime))
             .ToListAsync();
 
-        return Ok(requests);
+        var ids = requests.Select(r => r.Id).ToList();
+        var cancellations = await db.CancellationRequests
+            .Where(c => ids.Contains(c.HolidayRequestId))
+            .ToListAsync();
+
+        // Latest cancellation per holiday
+        var latest = cancellations
+            .GroupBy(c => c.HolidayRequestId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.CreatedAt).First());
+
+        var result = requests
+            .Select(r =>
+            {
+                latest.TryGetValue(r.Id, out var c);
+                return new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status,
+                    r.Comment, r.DecisionComment, r.FromTime, r.ToTime, c?.Status, c?.DecisionComment);
+            })
+            .ToList();
+
+        return Ok(result);
     }
 
     [HttpPost]

@@ -13,4 +13,6 @@ public record HolidayRequestDto(
     string? Comment,
     string? DecisionComment,
     TimeOnly? FromTime = null,
-    TimeOnly? ToTime = null);
+    TimeOnly? ToTime = null,
+    string? CancellationStatus = null,
+    string? CancellationReason = null);

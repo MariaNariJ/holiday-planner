@@ -67,7 +67,7 @@ public class BalanceService(AppDataConnection db)
         var bookings = (await db.HolidayRequests
                 .Where(r => r.UserId == userId && (r.Status == "approved" || r.Status == "pending"))
                 .ToListAsync())
-            .Select(r => new BookedHoliday(r.FromDate, r.ToDate, r.Account, r.Status == "pending")).ToList();
+            .Select(r => new BookedHoliday(r.FromDate, r.ToDate, r.Account, IsPending: r.Status == "pending", FromTime: r.FromTime, ToTime: r.ToTime)).ToList();
 
         // Public holidays and company days off cost nothing, same as in Create.
         var holidays = (await db.PublicHolidays.Select(h => h.Date).ToListAsync()).ToHashSet();

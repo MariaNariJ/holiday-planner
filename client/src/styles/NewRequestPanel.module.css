@@ -204,3 +204,36 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .dayOff {
     grid-column: span 2;
 }
+
+/* Colleagues away; information only */
+.alsoAway {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid #2563eb;
+    border-radius: 0.375rem;
+    background: #eef2fb;
+    font-size: 0.9rem;
+}
+
+.alsoAwayTitle {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+}
+
+.alsoAway ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+/* Link to the calendar */
+.alsoAwayLink {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-weight: 600;
+}
+
+/* "and N more" */
+.alsoAwayMore {
+    margin: 0.25rem 0 0;
+    color: #6b7280;
+}

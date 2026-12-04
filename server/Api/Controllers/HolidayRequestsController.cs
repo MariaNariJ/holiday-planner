@@ -27,7 +27,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         var requests = await db.HolidayRequests
             .Where(r => r.UserId == CurrentUserId)
             .OrderByDescending(r => r.FromDate)
-            .Select(r => new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment, r.DecisionComment))
+            .Select(r => new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status, r.Comment, r.DecisionComment, r.FromTime, r.ToTime))
             .ToListAsync();
 
         return Ok(requests);
@@ -40,6 +40,13 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
     {
         if (input.ToDate < input.FromDate)
             return BadRequest("The last day must be on or after the first day.");
+        
+        // Part of a day: both times or neither, and only on a single day.
+        if ((input.FromTime is null) != (input.ToTime is null))
+            return BadRequest("Give both a from time and a to time, or neither.");
+
+        if (input.FromTime is not null && input.ToDate != input.FromDate)
+            return BadRequest("A part day can only be requested for a single day.");
 
         // Public holidays don't cost holiday hours.
         var holidays = await db.PublicHolidays
@@ -51,15 +58,35 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         var schedules = await db.WorkSchedules.Where(s => s.UserId == CurrentUserId).ToListAsync();
         var schedule = WorkScheduleMapping.ToScheduleHours(schedules);
 
-// Hours are calculated on the server, never sent by the client.
-        var (days, hours) = HolidayCalculator.Calculate(input.FromDate, input.ToDate, holidays.ToHashSet(), schedule);
+        int days;
+        decimal hours;
+
+        if (input.FromTime is { } fromTime && input.ToTime is { } toTime)
+        {
+            // Part of a day: the hours follow the times, checked against that day's working hours.
+            var (dayStart, dayEnd) = WorkScheduleMapping.DayTimes(schedules, input.FromDate);
+            var partDay = PartDayCalculator.Calculate(
+                input.FromDate, fromTime, toTime, dayStart, dayEnd, holidays.ToHashSet());
+
+            if (!partDay.IsValid)
+                return BadRequest(partDay.Error);
+
+            days = 1;
+            hours = Math.Round(partDay.Hours, 2);
+        }
+        else
+        {
+            // Hours are calculated on the server, never sent by the client.
+            (days, hours) = HolidayCalculator.Calculate(
+                input.FromDate, input.ToDate, holidays.ToHashSet(), schedule);
+        }
 
         if (days == 0)
             return BadRequest("The period contains no working days.");
 
         // The real balance, as if this request already existed.
         var check = await balances.CheckNewRequest(CurrentUserId,
-            new BookedHoliday(input.FromDate, input.ToDate, input.Account, IsPending: true));
+            new BookedHoliday(input.FromDate, input.ToDate, input.Account, IsPending: true , FromTime: input.FromTime, ToTime: input.ToTime));
 
         if (check is null)
             return Problem(title: "User not found", statusCode: StatusCodes.Status404NotFound);
@@ -80,12 +107,14 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
             ToDate = input.ToDate,
             Hours = hours,
             Status = "pending",
-            Comment = input.Comment
+            Comment = input.Comment,
+            FromTime = input.FromTime,
+            ToTime = input.ToTime
         };
 
         await db.InsertAsync(request);
 
-        var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.Comment, request.DecisionComment);
+        var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.Comment, request.DecisionComment, request.FromTime, request.ToTime);
         return Created($"api/holiday-requests/{request.Id}", dto);
     }
     

@@ -27,6 +27,29 @@ public class BalanceController(BalanceService balances) : ControllerBase
     [Authorize(Roles = "accounting,system_owner")]
     public Task<ActionResult<BalanceDto>> GetForUser(Guid id, [FromQuery] DateOnly? date) =>
         Get(id, date);
+    
+    // GET api/liability?date=2027-05-01  (accounting and system owner)
+    [HttpGet("api/liability")]
+    [Authorize(Roles = "accounting,system_owner")]
+    public async Task<ActionResult<LiabilityDto>> GetLiability([FromQuery] DateOnly? date)
+    {
+        var day = date ?? Today;
+        var everyone = await balances.ForEveryone(day);
+
+        var employees = everyone
+            .Select(e => new EmployeeLiabilityDto(
+                e.UserId,
+                e.FullName,
+                Math.Round(e.Balance.Weeks1To5.AvailableHours, 2),
+                Math.Round(e.Balance.Week6.AvailableHours, 2)))
+            .ToList();
+
+        return Ok(new LiabilityDto(
+            day,
+            employees,
+            employees.Sum(e => e.Weeks1To5Hours),
+            employees.Sum(e => e.Week6Hours)));
+    }
 
     private async Task<ActionResult<BalanceDto>> Get(Guid userId, DateOnly? date)
     {

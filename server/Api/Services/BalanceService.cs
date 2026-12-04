@@ -23,6 +23,22 @@ public class BalanceService(AppDataConnection db)
             ? null
             : HolidayLedger.Calculate(upTo, data.EmploymentStart, data.Schedule, data.Rules, data.Bookings, data.Holidays);
     }
+    
+    // The remaining holiday of every user on a date. Each balance comes from ForUser, so the numbers match "my balance".
+    public async Task<List<(Guid UserId, string FullName, Balance Balance)>> ForEveryone(DateOnly date)
+    {
+        var users = await db.Users.OrderBy(u => u.FullName).ToListAsync();
+        var result = new List<(Guid UserId, string FullName, Balance Balance)>();
+
+        foreach (var user in users)
+        {
+            var balance = await ForUser(user.Id, date);
+            if (balance is not null)
+                result.Add((user.Id, user.FullName, balance));
+        }
+
+        return result;
+    }
 
     // The numbers the rules in Create need, as if the new request already existed.
     public async Task<BalanceCheck?> CheckNewRequest(Guid userId, BookedHoliday request)

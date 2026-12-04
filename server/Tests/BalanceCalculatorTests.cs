@@ -33,6 +33,33 @@ public class BalanceCalculatorTests
         Assert.Equal(2.08m, R(balance.AvailableDays));
         Assert.Equal(15.39m, R(balance.AvailableHours));
     }
+    
+    [Fact]
+    public void A_part_day_is_counted_by_its_times_not_as_a_full_day()
+    {
+        // Monday 08:00-12:00 is 4 h, and one day is 37 / 5 = 7.4 h.
+        var partDay = new BookedHoliday(
+            new DateOnly(2026, 9, 7), new DateOnly(2026, 9, 7),
+            BalanceCalculator.Weeks1To5Account, false,
+            new TimeOnly(8, 0), new TimeOnly(12, 0));
+
+        var balance = Calc(new DateOnly(2026, 9, 30), partDay).Weeks1To5;
+
+        Assert.Equal(R(2.08m - 4m / 7.4m), R(balance.AvailableDays));
+    }
+
+    [Fact]
+    public void A_booking_without_times_still_costs_the_whole_day()
+    {
+        var fullDay = new BookedHoliday(
+            new DateOnly(2026, 9, 7), new DateOnly(2026, 9, 7),
+            BalanceCalculator.Weeks1To5Account, false);
+
+        var balance = Calc(new DateOnly(2026, 9, 30), fullDay).Weeks1To5;
+
+        // A full Monday is 7.5 h, and one day is 7.4 h.
+        Assert.Equal(R(2.08m - 7.5m / 7.4m), R(balance.AvailableDays));
+    }
 
     [Fact]
     public void An_approved_week_is_used_and_lowers_what_is_available()

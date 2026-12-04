@@ -53,6 +53,129 @@ public class HolidayRequestHoursTests(ApiFixture fixture) : IClassFixture<ApiFix
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+    
+        // A part day on the Monday: the schedule is 08:00-12:00 on Monday to Wednesday.
+    private static object PartDayRequest(string date, string? fromTime, string? toTime, string? toDate = null) =>
+        new { account = "weeks_1_5", fromDate = date, toDate = toDate ?? date, comment = (string?)null, fromTime, toTime };
+
+    [Fact]
+    public async Task A_part_day_costs_the_hours_between_its_times()
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest(From, "09:00:00", "11:30:00"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<HolidayRequestDto>();
+        Assert.Equal(2.5m, created!.Hours);
+        Assert.Equal(new TimeOnly(9, 0), created.FromTime);
+        Assert.Equal(new TimeOnly(11, 30), created.ToTime);
+    }
+
+    [Fact]
+    public async Task A_part_day_is_stored_with_its_times()
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest(From, "09:00:00", "11:30:00"));
+
+        var mine = await client.GetFromJsonAsync<List<HolidayRequestDto>>("/api/holiday-requests/mine");
+        var request = Assert.Single(mine!);
+        Assert.Equal(new TimeOnly(9, 0), request.FromTime);
+        Assert.Equal(new TimeOnly(11, 30), request.ToTime);
+        Assert.Equal(2.5m, request.Hours);
+    }
+
+    [Fact]
+    public async Task Times_outside_the_working_day_are_rejected()
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        // The working day is 08:00-12:00.
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest(From, "07:00:00", "11:00:00"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_part_day_on_a_day_off_is_rejected()
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        // 2031-03-06 is the Thursday, which is off in this schedule.
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest("2031-03-06", "09:00:00", "10:00:00"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_from_time_must_be_before_the_to_time()
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest(From, "11:00:00", "09:00:00"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+    
+    [Fact]
+    public async Task A_part_day_on_a_public_holiday_is_rejected()
+    {
+        // 2031-03-12 is a Wednesday, a working day in this schedule, but it is made a public holiday here.
+        await InsertPublicHolidayAsync(new DateOnly(2031, 3, 12));
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest("2031-03-12", "09:00:00", "10:00:00"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private async Task InsertPublicHolidayAsync(DateOnly date)
+    {
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+
+        await using var command = new NpgsqlCommand(
+            "insert into public_holidays (date, name) values (@date, 'Test holiday')", connection);
+        command.Parameters.AddWithValue("date", date);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task Giving_only_one_time_is_rejected()
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest(From, "09:00:00", null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_part_day_cannot_span_several_days()
+    {
+        var userId = await InsertUserAsync();
+        await InsertScheduleAsync(userId, new DateOnly(2030, 1, 1));
+        using var client = fixture.CreateAuthenticatedClient("employee", userId);
+
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", PartDayRequest(From, "09:00:00", "11:00:00", toDate: "2031-03-04"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 
     private async Task<Guid> InsertUserAsync()
     {

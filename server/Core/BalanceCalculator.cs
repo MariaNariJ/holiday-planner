@@ -1,7 +1,9 @@
 namespace Core;
 
 // A holiday request as the balance needs it.
-public record BookedHoliday(DateOnly From, DateOnly To, string Account, bool IsPending);
+public record BookedHoliday(
+    DateOnly From, DateOnly To, string Account, bool IsPending,
+    TimeOnly? FromTime = null, TimeOnly? ToTime = null);
 
 // One account on one date. Hours use the day length on that date.
 public record AccountBalance(
@@ -130,7 +132,13 @@ public static class BalanceCalculator
             for (var day = booking.From; day <= booking.To; day = day.AddDays(1))
             {
                 var hours = schedule.HoursOn(day);
-                if (hours == 0 || publicHolidays.Contains(day)) continue;
+                if (hours == 0 || publicHolidays.Contains(day))
+                    continue;
+                
+                // A part day costs only the hours between its times.
+                if (booking.FromTime is { } start && booking.ToTime is { } end)
+                    hours = PartDayCalculator.HoursBetween(start, end);
+                
                 yield return (day, hours / (schedule.WeeklyHours(day) / 5), booking.IsPending);
             }
         }

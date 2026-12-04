@@ -73,6 +73,48 @@ export interface AccountBalanceDto {
   nextExpiry?: string | null;
 }
 
+export interface LiabilityDto {
+  /** @format date */
+  date?: string;
+  employees?: EmployeeLiabilityDto[];
+  /** @format decimal */
+  totalWeeks1To5Hours?: number;
+  /** @format decimal */
+  totalWeek6Hours?: number;
+}
+
+export interface EmployeeLiabilityDto {
+  /** @format guid */
+  userId?: string;
+  fullName?: string;
+  /** @format decimal */
+  weeks1To5Hours?: number;
+  /** @format decimal */
+  week6Hours?: number;
+}
+
+export interface LedgerDto {
+  /** @format date */
+  upTo?: string;
+  weeks1To5?: LedgerMonthDto[];
+  week6?: LedgerMonthDto[];
+}
+
+export interface LedgerMonthDto {
+  /** @format date */
+  month?: string;
+  /** @format decimal */
+  earned?: number;
+  /** @format decimal */
+  used?: number;
+  /** @format decimal */
+  expired?: number;
+  /** @format decimal */
+  transferred?: number;
+  /** @format decimal */
+  balance?: number;
+}
+
 export interface CancellationRequestDto {
   /** @format guid */
   id?: string;
@@ -112,6 +154,10 @@ export interface HolidayRequestDto {
   status: string;
   comment?: string | null;
   decisionComment?: string | null;
+  /** @format time */
+  fromTime?: string | null;
+  /** @format time */
+  toTime?: string | null;
 }
 
 export interface CreateHolidayRequestDto {
@@ -121,6 +167,10 @@ export interface CreateHolidayRequestDto {
   /** @format date */
   toDate?: string;
   comment?: string | null;
+  /** @format time */
+  fromTime?: string | null;
+  /** @format time */
+  toTime?: string | null;
 }
 
 export interface HolidayRuleDto {
@@ -649,6 +699,73 @@ export class Api<
     ) =>
       this.request<BalanceDto, any>({
         path: `/api/users/${id}/balance`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Balance
+     * @name BalanceGetLiability
+     * @request GET:/api/liability
+     */
+    balanceGetLiability: (
+      query?: {
+        /** @format date */
+        date?: string | null;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<LiabilityDto, any>({
+        path: `/api/liability`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Balance
+     * @name BalanceGetMyLedger
+     * @request GET:/api/me/ledger
+     */
+    balanceGetMyLedger: (
+      query?: {
+        /** @format date */
+        to?: string | null;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<LedgerDto, any>({
+        path: `/api/me/ledger`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Balance
+     * @name BalanceGetLedgerForUser
+     * @request GET:/api/users/{id}/ledger
+     */
+    balanceGetLedgerForUser: (
+      id: string,
+      query?: {
+        /** @format date */
+        to?: string | null;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<LedgerDto, any>({
+        path: `/api/users/${id}/ledger`,
         method: "GET",
         query: query,
         format: "json",

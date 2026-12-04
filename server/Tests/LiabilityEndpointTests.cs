@@ -117,19 +117,49 @@ public class LiabilityEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixtu
             .Select(p => p.Name).Order(StringComparer.Ordinal);
         Assert.Equal(["fullName", "userId", "week6Hours", "weeks1To5Hours"], employee);
     }
+    
+    [Fact]
+    public async Task The_accountant_is_counted_but_the_system_owner_is_left_out()
+    {
+        var accountant = await CreateEmployeeAsync("accounting");
+        var systemOwner = await InsertSystemOwnerAsync();
+        using var client = fixture.CreateAuthenticatedClient("accounting");
+
+        var liability = await client.GetFromJsonAsync<LiabilityDto>("/api/liability?date=2026-09-30");
+
+        Assert.Contains(liability!.Employees, e => e.UserId == accountant);
+        Assert.DoesNotContain(liability.Employees, e => e.UserId == systemOwner);
+    }
+
+    // Straight into the database: the system owner is an admin account without a real schedule.
+    private async Task<Guid> InsertSystemOwnerAsync()
+    {
+        var id = Guid.NewGuid();
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            insert into users (id, email, password_hash, full_name, role, employment_start)
+            values (@id, @email, 'not-a-real-hash', 'Admin Person', 'system_owner', '2026-09-01')
+            """, connection);
+        command.Parameters.AddWithValue("id", id);
+        command.Parameters.AddWithValue("email", $"{id}@test.dk");
+        await command.ExecuteNonQueryAsync();
+        return id;
+    }
 
     private static decimal Weeks1To5Hours(LiabilityDto liability, Guid id) =>
         liability.Employees.Single(e => e.UserId == id).Weeks1To5Hours;
 
     // A new employee every time, so tests don't share holiday requests.
-    private async Task<Guid> CreateEmployeeAsync()
+    private async Task<Guid> CreateEmployeeAsync(string role = "employee")
     {
         using var owner = fixture.CreateAuthenticatedClient("system_owner");
         var response = await owner.PostAsJsonAsync("/api/users", new
         {
             fullName = "Liability Person",
             email = $"{Guid.NewGuid()}@test.dk",
-            role = "employee",
+            role,
             employmentStart = "2026-09-01",
             temporaryPassword = "long-enough-pw",
             schedule = FullWeek,

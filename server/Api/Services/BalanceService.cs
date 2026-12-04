@@ -24,10 +24,11 @@ public class BalanceService(AppDataConnection db)
             : HolidayLedger.Calculate(upTo, data.EmploymentStart, data.Schedule, data.Rules, data.Bookings, data.Holidays);
     }
     
-    // The remaining holiday of every user on a date. Each balance comes from ForUser, so the numbers match "my balance".
+    // The remaining holiday of every employee and the accountant on a date. The system owner is an admin account, not an employee, so it is left out.
+    // Each balance comes from ForUser, so the numbers match "my balance".
     public async Task<List<(Guid UserId, string FullName, Balance Balance)>> ForEveryone(DateOnly date)
     {
-        var users = await db.Users.OrderBy(u => u.FullName).ToListAsync();
+        var users = await db.Users.Where(u => u.Role != "system_owner").OrderBy(u => u.FullName).ToListAsync();
         var result = new List<(Guid UserId, string FullName, Balance Balance)>();
 
         foreach (var user in users)

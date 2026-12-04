@@ -83,4 +83,19 @@ export type DayOff = {
     date: string
     name: string
 }
+// One holiday account on a date
+export type AccountBalance = {
+    earned: number
+    used: number
+    pending: number
+    available: number
+    nextExpiry: string | null
+}
+
+// Both accounts on a date
+export type Balance = {
+    date: string
+    weeks1To5: AccountBalance
+    week6: AccountBalance
+}
 

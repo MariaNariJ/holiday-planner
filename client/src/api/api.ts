@@ -53,6 +53,47 @@ export interface LoginRequest {
   password?: string;
 }
 
+export interface BalanceDto {
+  /** @format date */
+  date?: string;
+  weeks1To5?: AccountBalanceDto;
+  week6?: AccountBalanceDto;
+}
+
+export interface AccountBalanceDto {
+  /** @format decimal */
+  earned?: number;
+  /** @format decimal */
+  used?: number;
+  /** @format decimal */
+  pending?: number;
+  /** @format decimal */
+  available?: number;
+  /** @format date */
+  nextExpiry?: string | null;
+}
+
+export interface CancellationRequestDto {
+  /** @format guid */
+  id?: string;
+  /** @format guid */
+  holidayRequestId?: string;
+  employeeName?: string;
+  account?: string;
+  /** @format date */
+  fromDate?: string;
+  /** @format date */
+  toDate?: string;
+  /** @format decimal */
+  hours?: number;
+  status?: string;
+  /** @format date-time */
+  createdAt?: string;
+  /** @format date-time */
+  decidedAt?: string | null;
+  decisionComment?: string | null;
+}
+
 export interface HolidayRequestDto {
   /**
    * @format guid
@@ -572,6 +613,107 @@ export class Api<
     /**
      * No description
      *
+     * @tags Balance
+     * @name BalanceGetMine
+     * @request GET:/api/me/balance
+     */
+    balanceGetMine: (
+      query?: {
+        /** @format date */
+        date?: string | null;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<BalanceDto, any>({
+        path: `/api/me/balance`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Balance
+     * @name BalanceGetForUser
+     * @request GET:/api/users/{id}/balance
+     */
+    balanceGetForUser: (
+      id: string,
+      query?: {
+        /** @format date */
+        date?: string | null;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<BalanceDto, any>({
+        path: `/api/users/${id}/balance`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags CancellationRequests
+     * @name CancellationRequestsGet
+     * @request GET:/api/cancellation-requests
+     */
+    cancellationRequestsGet: (
+      query?: {
+        /** @default "pending" */
+        status?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<CancellationRequestDto[], ProblemDetails>({
+        path: `/api/cancellation-requests`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags CancellationRequests
+     * @name CancellationRequestsApprove
+     * @request POST:/api/cancellation-requests/{id}/approve
+     */
+    cancellationRequestsApprove: (id: string, params: RequestParams = {}) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/cancellation-requests/${id}/approve`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags CancellationRequests
+     * @name CancellationRequestsDeny
+     * @request POST:/api/cancellation-requests/{id}/deny
+     */
+    cancellationRequestsDeny: (
+      id: string,
+      data: DenyRequestDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/cancellation-requests/${id}/deny`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
      * @tags Health
      * @name HealthCheckDatabase
      * @request GET:/api/Health/db
@@ -628,6 +770,23 @@ export class Api<
     holidayRequestsCancel: (id: string, params: RequestParams = {}) =>
       this.request<void, ProblemDetails>({
         path: `/api/holiday-requests/${id}/cancel`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequests
+     * @name HolidayRequestsRequestCancellation
+     * @request POST:/api/holiday-requests/{id}/cancellation-request
+     */
+    holidayRequestsRequestCancellation: (
+      id: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/holiday-requests/${id}/cancellation-request`,
         method: "POST",
         ...params,
       }),

@@ -3,6 +3,9 @@
 // Business Esbjerg work schedule: hours per weekday (0 = Sunday, 6 = Saturday)
 const hoursPerWeekday = [0, 7.5, 7.5, 7.5, 7.5, 7, 0]
 
+// Max debt for weeks 1–5: 1 week
+const MaxDebtHours = 37
+
 
 // "2026-12-29" from a Date, using local time
 function toIsoDate(date: Date): string {
@@ -86,12 +89,16 @@ export function checkRequest(
         }
     }
 
-    // 4. The balance must cover the request
-    const enough = available - hours >= 0
-    checks.push({
-        ok: enough,
-        text: enough ? 'Your balance covers the request' : `Not enough hours: ${(hours - available).toFixed(1)} h short`,
-    })
+    // 4. Weeks 1–5 may go up to 1 week into debt
+    const allowedDebt = account === 'weeks_1_5' ? MaxDebtHours : 0
+    const after = available - hours
+    if (after >= 0) {
+        checks.push({ ok: true, text: 'Your balance covers the request' })
+    } else if (after >= -allowedDebt) {
+        checks.push({ ok: true, text: `Uses ${(-after).toFixed(2)} h of holiday debt (max 1 week)` })
+    } else {
+        checks.push({ ok: false, text: `Not enough hours: ${(-after - allowedDebt).toFixed(2)} h short` })
+    }
 
     return checks
 }

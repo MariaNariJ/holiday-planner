@@ -2,19 +2,19 @@
 import BalanceCard from '../components/BalanceCard'
 import StatusBadge from '../components/StatusBadge'
 import NewRequestPanel from '../components/NewRequestPanel'
-import type { HolidayRequest } from '../types'
-import { accountLabel, formatDateRange } from '../utils/format'
+import type { AccountBalance, Balance, HolidayRequest } from '../types'
+import { accountLabel, formatDate, formatDateRange } from '../utils/format'
+import { loadMyBalance } from '../api/balance'
 import { filterLabels, filterRequests, todayIso, type RequestFilter } from '../utils/requests'
 import { api, toHolidayRequest } from '../api/client'
 import styles from '../styles/MyHolidayPage.module.css'
 
-// TODO: real balance (#8)
-const balance = {
-    weeks15Hours: 38.3,
-    week6Hours: 14.5,
+function balanceNote(a: AccountBalance): string {
+    const parts = [`Earned ${a.earned.toFixed(2)} h`, `used ${a.used.toFixed(2)} h`]
+    if (a.pending > 0) parts.push(`pending ${a.pending.toFixed(2)} h`)
+    return parts.join(' · ')
 }
 
-// Text when a filter is empty
 const emptyText: Record<RequestFilter, string> = {
     upcoming: 'You have no upcoming holiday or requests waiting for approval.',
     past: 'You have no past holiday.',
@@ -29,13 +29,15 @@ export default function MyHolidayPage() {
     const [error, setError] = useState<string | null>(null)
     const [isPanelOpen, setIsPanelOpen] = useState(false)
     const [filter, setFilter] = useState<RequestFilter>('upcoming')
-    // Open details row
     const [openDetailsId, setOpenDetailsId] = useState<string | null>(null)
+    const [balanceDate, setBalanceDate] = useState(todayIso())
+    const [balance, setBalance] = useState<Balance | null>(null)
+    const [balanceError, setBalanceError] = useState(false)
+    // Change it to reload the balance
+    const [balanceVersion, setBalanceVersion] = useState(0)
 
-    // Requests for the filter
     const shown = filterRequests(requests, filter, todayIso())
 
-    // Load my requests
     useEffect(() => {
         api.api
             .holidayRequestsGetMine()
@@ -44,32 +46,49 @@ export default function MyHolidayPage() {
             .finally(() => setIsLoading(false))
     }, [])
 
+    useEffect(() => {
+        if (!balanceDate) return
+        let ignore = false
+
+        loadMyBalance(balanceDate)
+            .then((b) => {
+                if (ignore) return
+                setBalance(b)
+                setBalanceError(false)
+            })
+            .catch(() => {
+                if (!ignore) setBalanceError(true)
+            })
+
+        // Ignore a late answer
+        return () => {
+            ignore = true
+        }
+    }, [balanceDate, balanceVersion])
+
     async function cancelRequest(id: string) {
         if (!window.confirm('Cancel this holiday request?')) return
 
         try {
             await api.api.holidayRequestsCancel(id)
-            // Update after the server says ok
             setRequests((prev) =>
                 prev.map((r) => (r.id === id ? { ...r, status: 'cancelled' } : r)),
             )
+            setBalanceVersion((v) => v + 1)
         } catch {
             window.alert('Could not cancel the request. It may already have been handled by accounting.')
         }
     }
 
-    // Switch filter
     function changeFilter(next: RequestFilter) {
         setFilter(next)
         setOpenDetailsId(null)
     }
 
-    // Open or close the details row
     function toggleDetails(id: string) {
         setOpenDetailsId((prev) => (prev === id ? null : id))
     }
 
-    // Has a comment or a reason
     function hasNotes(r: HolidayRequest) {
         return Boolean(r.comment || r.decisionComment)
     }
@@ -78,32 +97,54 @@ export default function MyHolidayPage() {
         <>
             <div className={styles.header}>
                 <h1>My holiday</h1>
-                <button type="button" className={styles.newButton} onClick={() => setIsPanelOpen(true)}>
+                <button
+                    type="button"
+                    className={styles.newButton}
+                    onClick={() => {
+                        setBalanceDate(todayIso())
+                        setIsPanelOpen(true)
+                    }}
+                >
                     + New request
                 </button>
             </div>
+
+            <div className={styles.balanceDate}>
+                <label>
+                    Balance on
+                    <input type="date" value={balanceDate} onChange={(e) => setBalanceDate(e.target.value)} />
+                </label>
+                {balanceDate !== todayIso() && (
+                    <button type="button" className={styles.filter} onClick={() => setBalanceDate(todayIso())}>
+                        Today
+                    </button>
+                )}
+            </div>
+
+            {balanceError && <p className={styles.empty} role="alert">Could not load your balance. Try again later.</p>}
 
             <div className={styles.cards}>
                 <BalanceCard
                     variant="weeks15"
                     title="Holiday · weeks 1–5"
                     tag="Holiday Act"
-                    hours={balance.weeks15Hours}
-                    note="Available now · earning 15.42 h (2.08 days) a month"
+                    hours={balance?.weeks1To5.available ?? null}
+                    note={balance ? balanceNote(balance.weeks1To5) : 'Loading…'}
+                    expiry={balance?.weeks1To5.nextExpiry ? `Next expiry ${formatDate(balance.weeks1To5.nextExpiry)}` : undefined}
                 />
                 <BalanceCard
                     variant="week6"
                     title="6th holiday week"
                     tag="KL agreement"
-                    hours={balance.week6Hours}
-                    note="Free to book until 30 Apr 2027"
+                    hours={balance?.week6.available ?? null}
+                    note={balance ? balanceNote(balance.week6) : 'Loading…'}
+                    expiry={balance?.week6.nextExpiry ? `Next expiry ${formatDate(balance.week6.nextExpiry)}` : undefined}
                 />
             </div>
 
             <section className={styles.section}>
                 <h2>My requests</h2>
 
-                {/* Filter buttons */}
                 <div className={styles.filters} role="group" aria-label="Filter requests">
                     {(Object.keys(filterLabels) as RequestFilter[]).map((key) => (
                         <button
@@ -142,7 +183,6 @@ export default function MyHolidayPage() {
                             </thead>
                             <tbody>
                             {shown.map((r) => (
-                                // Request and its details
                                 <Fragment key={r.id}>
                                     <tr>
                                         <td>{formatDateRange(r.fromDate, r.toDate)}</td>
@@ -179,7 +219,6 @@ export default function MyHolidayPage() {
                                         </td>
                                     </tr>
 
-                                    {/* Comment and reason */}
                                     {openDetailsId === r.id && (
                                         <tr className={styles.detailsRow}>
                                             <td colSpan={5}>
@@ -210,12 +249,13 @@ export default function MyHolidayPage() {
 
             {isPanelOpen && (
                 <NewRequestPanel
-                    available={{ weeks_1_5: balance.weeks15Hours, week_6: balance.week6Hours }}
+                    available={{ weeks_1_5: balance?.weeks1To5.available ?? 0, week_6: balance?.week6.available ?? 0 }}
                     onClose={() => setIsPanelOpen(false)}
                     onSubmit={(request) => {
                         setRequests((prev) => [...prev, request])
                         changeFilter('upcoming')
                         setIsPanelOpen(false)
+                        setBalanceVersion((v) => v + 1)
                     }}
                 />
             )}

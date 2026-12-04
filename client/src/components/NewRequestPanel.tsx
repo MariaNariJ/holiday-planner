@@ -1,8 +1,9 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import type { Account, HolidayRequest } from '../types'
+import type { Account, Balance, HolidayRequest } from '../types'
 import { calculateHolidayHours, checkRequest } from '../utils/holiday'
 import { api, readServerErrors, toHolidayRequest } from '../api/client'
+import { loadMyBalance } from '../api/balance'
 import { loadTeamCalendar } from '../api/teamCalendar'
 import { getUserId } from '../utils/auth'
 import { formatDateRange } from '../utils/format'
@@ -19,6 +20,7 @@ type DisplayCheck = { state: 'ok' | 'bad' | 'todo'; text: string }
 
 // Names shown before "and N more"
 const MaxShown = 3
+
 export default function NewRequestPanel({ available, onClose, onSubmit }: Props) {
     const [account, setAccount] = useState<Account>('weeks_1_5')
     const [fromDate, setFromDate] = useState('')
@@ -26,12 +28,12 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     const [comment, setComment] = useState('')
     const [isSending, setIsSending] = useState(false)
     const [serverErrors, setServerErrors] = useState<string[]>([])
-    // Public holidays and company days off; loaded once when the panel opens
     const [holidays, setHolidays] = useState<string[]>([])
-    // Colleagues away, saved with the dates they belong to
+    // Saved with the dates they belong to
     const [away, setAway] = useState<{ key: string; list: ColleagueAway[] }>({ key: '', list: [] })
+    const [firstDayBalance, setFirstDayBalance] = useState<{ date: string; balance: Balance } | null>(null)
 
-    // Requests are always in the future, so this year and the next two are enough
+    // This year and the next two are enough
     useEffect(() => {
         let ignore = false
         const thisYear = new Date().getFullYear()
@@ -41,7 +43,7 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                 if (!ignore) setHolidays(results.flatMap((res) => res.data.map((h) => h.date ?? '')))
             })
             .catch(() => {
-                // The preview then counts holidays as working days; the server still calculates correctly
+                // The server still calculates correctly
             })
 
         return () => {
@@ -49,7 +51,6 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         }
     }, [])
 
-    // Look up colleagues away when both dates are picked
     useEffect(() => {
         if (fromDate === '' || toDate === '' || fromDate > toDate) return
         let ignore = false
@@ -60,7 +61,7 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                 if (!ignore) setAway({ key, list: colleaguesAway(members, getUserId(), fromDate, toDate) })
             })
             .catch(() => {
-                // Only information; the request still works without it
+                // Only information
             })
 
         return () => {
@@ -68,15 +69,36 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         }
     }, [fromDate, toDate])
 
+    // The server checks the balance on the first day
+    useEffect(() => {
+        if (fromDate === '') return
+        let ignore = false
+
+        loadMyBalance(fromDate)
+            .then((balance) => {
+                if (!ignore) setFirstDayBalance({ date: fromDate, balance })
+            })
+            .catch(() => {
+                // Falls back to today's balance
+            })
+
+        return () => {
+            ignore = true
+        }
+    }, [fromDate])
+
     const hasDates = fromDate !== '' && toDate !== ''
-    // Only show the list for the dates now chosen
     const awayNow = away.key === `${fromDate}|${toDate}` ? away.list : []
     const { days, hours } = calculateHolidayHours(fromDate, toDate, holidays)
-    const balanceAfter = available[account] - hours
-    const checks = hasDates ? checkRequest(account, fromDate, toDate, days, hours, available[account]) : []
+    const firstDay = firstDayBalance?.date === fromDate ? firstDayBalance.balance : null
+    const availableOnFirstDay = firstDay
+        ? (account === 'weeks_1_5' ? firstDay.weeks1To5.available : firstDay.week6.available)
+        : available[account]
+    const balanceAfter = availableOnFirstDay - hours
+    const checks = hasDates ? checkRequest(account, fromDate, toDate, days, hours, availableOnFirstDay) : []
     const isValid = hasDates && checks.every((c) => c.ok)
 
-    // Before dates are picked, show the rules in grey so the user knows what is needed
+    // Rules in grey before dates are picked
     const displayChecks: DisplayCheck[] = hasDates
         ? checks.map((c) => ({ state: c.ok ? 'ok' : 'bad', text: c.text }))
         : [
@@ -87,13 +109,17 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                     ? 'At least 1 month notice (3 months for main holiday)'
                     : 'The 6th week is placed at your request',
             },
-            { state: 'todo', text: 'Your balance must cover the request' },
+            {
+                state: 'todo',
+                text: account === 'weeks_1_5'
+                    ? 'Your balance must cover it (up to 1 week of debt)'
+                    : 'Your balance must cover it',
+            },
         ]
 
     const icon = { ok: '✓', bad: '✕', todo: '–' }
     const iconClass = { ok: styles.iconOk, bad: styles.iconBad, todo: styles.iconTodo }
 
-    // Close the panel when the user presses Escape
     useEffect(() => {
         function handleKey(event: KeyboardEvent) {
             if (event.key === 'Escape') onClose()
@@ -116,10 +142,9 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                 toDate,
                 comment: comment.trim() || undefined,
             })
-            // The server decides id, hours and status, so we use its answer.
             onSubmit(toHolidayRequest(res.data))
         } catch (error) {
-            // The server has the final say on the rules, so show its reasons.
+            // The server has the final say
             setServerErrors(readServerErrors(error))
         } finally {
             setIsSending(false)
@@ -152,8 +177,8 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                             onChange={(e) => setAccount(e.target.value as Account)}
                             autoFocus
                         >
-                            <option value="weeks_1_5">Holiday · weeks 1–5 ({available.weeks_1_5.toFixed(1)} h left)</option>
-                            <option value="week_6">6th holiday week ({available.week_6.toFixed(1)} h left)</option>
+                            <option value="weeks_1_5">Holiday · weeks 1–5 ({available.weeks_1_5.toFixed(2)} h left)</option>
+                            <option value="week_6">6th holiday week ({available.week_6.toFixed(2)} h left)</option>
                         </select>
                     </label>
 
@@ -187,12 +212,12 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                         </div>
                         <div className={styles.stat}>
                             <span className={styles.statLabel}>Costs</span>
-                            <span className={styles.statValue}>{hasDates ? `${hours.toFixed(1)} h` : '–'}</span>
+                            <span className={styles.statValue}>{hasDates ? `${hours.toFixed(2)} h` : '–'}</span>
                         </div>
                         <div className={styles.stat}>
                             <span className={styles.statLabel}>Left after</span>
                             <span className={`${styles.statValue} ${hasDates && balanceAfter < 0 ? styles.negative : ''}`}>
-                                {hasDates ? `${balanceAfter.toFixed(1)} h` : '–'}
+                                {hasDates ? `${balanceAfter.toFixed(2)} h` : '–'}
                             </span>
                         </div>
                     </div>
@@ -206,7 +231,6 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                         ))}
                     </ul>
 
-                    {/* Who else is away; only information */}
                     <div aria-live="polite">
                         {hasDates && awayNow.length > 0 && (
                             <div className={styles.alsoAway}>

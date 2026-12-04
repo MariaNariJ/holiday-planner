@@ -21,6 +21,8 @@ CREATE TABLE holiday_requests (
                                   account      text NOT NULL CHECK (account IN ('weeks_1_5', 'week_6')),
                                   from_date    date NOT NULL,
                                   to_date      date NOT NULL,
+                                  from_time    time,
+                                  to_time      time,
                                   hours        numeric(6,2) NOT NULL CHECK (hours > 0),
                                   status       text NOT NULL DEFAULT 'pending'
                                       CHECK (status IN ('pending', 'approved', 'denied', 'cancelled')),
@@ -29,7 +31,9 @@ CREATE TABLE holiday_requests (
                                   decided_at   timestamptz,
                                   decision_comment text,
                                   created_at   timestamptz NOT NULL DEFAULT now(),
-                                  CHECK (to_date >= from_date)
+                                  CHECK (to_date >= from_date),
+                                  CHECK ((from_time IS NULL) = (to_time IS NULL)),
+                                  CHECK (from_time IS NULL OR (from_date = to_date AND from_time < to_time))
 );
 
 -- An employee's request to cancel an approved holiday. Accounting decides.

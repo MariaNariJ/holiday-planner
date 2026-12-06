@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { loadPendingCancellations } from '../api/cancellations'
 import { getUserName, getUserRole, isAuthenticated } from '../utils/auth'
 
 // What the layout shares with the pages inside it
@@ -17,9 +18,9 @@ export default function Layout() {
     // Ask the API how many requests are waiting; only accounting needs it
     const refreshPendingCount = useCallback(() => {
         if (!isAccounting) return
-        api.api
-            .approvalsGet({ status: 'pending' })
-            .then((res) => setPendingCount(res.data.length))
+        // New requests and cancellations
+        Promise.all([api.api.approvalsGet({ status: 'pending' }), loadPendingCancellations()])
+            .then(([res, cancellations]) => setPendingCount(res.data.length + cancellations.length))
             .catch(() => setPendingCount(null))
     }, [isAccounting])
 

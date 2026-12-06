@@ -270,3 +270,69 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* Cancellation requests above new requests */
+
+/* Cancellation requests: closed card under new requests */
+.cancellations {
+    margin-top: 1.5rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.cancellations summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    list-style: none;
+    cursor: pointer;
+    color: var(--muted);
+}
+
+/* Hide the browser's own arrow */
+.cancellations summary::-webkit-details-marker {
+    display: none;
+}
+
+.cancellations summary:focus-visible {
+    outline: 3px solid var(--rust);
+    outline-offset: 2px;
+}
+
+.cancellations[open] summary {
+    border-bottom: 1px solid var(--border);
+}
+
+/* Arrow up when open */
+.cancellations[open] .chevron {
+    transform: rotate(180deg);
+}
+
+.cancellationsBody {
+    padding: 16px 24px 24px;
+}
+
+.sectionTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+
+/* Number of waiting cancellations */
+.count {
+    min-width: 1.4rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--cream);
+    color: var(--navy);
+    font-size: 13px;
+    text-align: center;
+}
+
+.sectionLead {
+    margin: 0 0 1rem;
+    color: var(--muted);
+}

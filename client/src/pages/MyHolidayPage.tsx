@@ -5,7 +5,8 @@ import NewRequestPanel from '../components/NewRequestPanel'
 import type { AccountBalance, Balance, HolidayRequest } from '../types'
 import { accountLabel, formatDate, formatDateRange } from '../utils/format'
 import { loadMyBalance } from '../api/balance'
-import { filterLabels, filterRequests, todayIso, type RequestFilter } from '../utils/requests'
+import { requestCancellation } from '../api/cancellations'
+import { canRequestCancellation, filterLabels, filterRequests, todayIso, type RequestFilter } from '../utils/requests'
 import { api, toHolidayRequest } from '../api/client'
 import styles from '../styles/MyHolidayPage.module.css'
 
@@ -36,7 +37,8 @@ export default function MyHolidayPage() {
     // Change it to reload the balance
     const [balanceVersion, setBalanceVersion] = useState(0)
 
-    const shown = filterRequests(requests, filter, todayIso())
+    const today = todayIso()
+    const shown = filterRequests(requests, filter, today)
 
     useEffect(() => {
         api.api
@@ -80,6 +82,20 @@ export default function MyHolidayPage() {
         }
     }
 
+    async function askToCancel(id: string) {
+        if (!window.confirm('Ask accounting to cancel this approved holiday?')) return
+
+        try {
+            await requestCancellation(id)
+            // Still approved until accounting decides
+            setRequests((prev) =>
+                prev.map((r) => (r.id === id ? { ...r, cancellationStatus: 'pending', cancellationReason: null } : r)),
+            )
+        } catch {
+            window.alert('Could not send the cancellation request. The holiday may have started already.')
+        }
+    }
+
     function changeFilter(next: RequestFilter) {
         setFilter(next)
         setOpenDetailsId(null)
@@ -90,7 +106,7 @@ export default function MyHolidayPage() {
     }
 
     function hasNotes(r: HolidayRequest) {
-        return Boolean(r.comment || r.decisionComment)
+        return Boolean(r.comment || r.decisionComment || (r.cancellationStatus === 'denied' && r.cancellationReason))
     }
 
     return (
@@ -114,7 +130,7 @@ export default function MyHolidayPage() {
                     Balance on
                     <input type="date" value={balanceDate} onChange={(e) => setBalanceDate(e.target.value)} />
                 </label>
-                {balanceDate !== todayIso() && (
+                {balanceDate !== today && (
                     <button type="button" className={styles.filter} onClick={() => setBalanceDate(todayIso())}>
                         Today
                     </button>
@@ -200,6 +216,18 @@ export default function MyHolidayPage() {
                                                         Cancel
                                                     </button>
                                                 )}
+                                                {r.status === 'approved' && r.cancellationStatus === 'pending' && (
+                                                    <span className={styles.cancelPending}>Cancellation pending</span>
+                                                )}
+                                                {canRequestCancellation(r, today) && (
+                                                    <button
+                                                        type="button"
+                                                        className={styles.linkButton}
+                                                        onClick={() => askToCancel(r.id)}
+                                                    >
+                                                        Request cancellation
+                                                    </button>
+                                                )}
                                             </div>
                                         </td>
                                         <td>
@@ -233,6 +261,12 @@ export default function MyHolidayPage() {
                                                         <div className={styles.reasonBox}>
                                                             <p className={styles.boxLabel}>Reason for denying</p>
                                                             <p className={styles.boxText}>{r.decisionComment}</p>
+                                                        </div>
+                                                    )}
+                                                    {r.cancellationStatus === 'denied' && r.cancellationReason && (
+                                                        <div className={styles.reasonBox}>
+                                                            <p className={styles.boxLabel}>Cancellation denied</p>
+                                                            <p className={styles.boxText}>{r.cancellationReason}</p>
                                                         </div>
                                                     )}
                                                 </div>

@@ -10,6 +10,8 @@ export type HolidayRequest = {
     status: RequestStatus
     comment: string | null // employee comment
     decisionComment: string | null // deny reason
+    cancellationStatus: 'pending' | 'approved' | 'denied' | null
+    cancellationReason: string | null
 }
 
 // A holiday request as accounting sees it, with the employee's name.
@@ -97,5 +99,19 @@ export type Balance = {
     date: string
     weeks1To5: AccountBalance
     week6: AccountBalance
+}
+// A request to cancel approved holiday, as accounting sees it
+export type CancellationRequest = {
+    id: string
+    holidayRequestId: string
+    employeeName: string
+    account: Account
+    fromDate: string
+    toDate: string
+    hours: number
+    status: 'pending' | 'approved' | 'denied'
+    createdAt: string
+    decidedAt: string | null
+    decisionComment: string | null
 }
 

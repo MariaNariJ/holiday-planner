@@ -42,3 +42,8 @@ export function filterRequests(requests: HolidayRequest[], filter: RequestFilter
         ? matches.sort((a, b) => a.fromDate.localeCompare(b.fromDate))
         : matches.sort((a, b) => b.fromDate.localeCompare(a.fromDate))
 }
+
+// Approved, not started, and no cancellation waiting
+export function canRequestCancellation(r: HolidayRequest, today: string): boolean {
+    return r.status === 'approved' && r.fromDate > today && r.cancellationStatus !== 'pending'
+}

@@ -249,3 +249,32 @@
     outline: 2px solid #2563eb;
     outline-offset: 2px;
 }
+
+.cancelPending {
+    font-size: 0.85rem;
+    font-style: italic;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+/* Small text button, one line */
+.linkButton {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 0.85rem;
+    color: #6b7280;
+    text-decoration: underline;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.linkButton:hover {
+    color: #b91c1c;
+}
+
+.linkButton:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}

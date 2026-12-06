@@ -1,13 +1,16 @@
 ﻿import { describe, expect, test } from 'bun:test'
 import type { HolidayRequest, RequestStatus } from '../types'
-import { filterRequests } from '../utils/requests'
+import { canRequestCancellation, filterRequests } from '../utils/requests'
 
 // A fixed "today", so the tests give the same result every day
 const today = '2026-11-17'
 
 // Builds a request; only the fields the filter looks at are different between tests
 function makeRequest(id: string, status: RequestStatus, fromDate: string, toDate: string): HolidayRequest {
-    return { id, account: 'weeks_1_5', fromDate, toDate, hours: 7.5, status, comment: null, decisionComment: null }
+    return {
+        id, account: 'weeks_1_5', fromDate, toDate, hours: 7.5, status,
+        comment: null, decisionComment: null, cancellationStatus: null, cancellationReason: null,
+    }
 }
 
 const endsToday = makeRequest('endsToday', 'approved', '2026-11-16', '2026-11-17')
@@ -63,5 +66,26 @@ describe('filterRequests', () => {
         const before = ids(all)
         filterRequests(all, 'upcoming', today)
         expect(ids(all)).toEqual(before)
+    })
+})
+
+describe('canRequestCancellation', () => {
+    test('approved holiday in the future can be cancelled', () => {
+        expect(canRequestCancellation(approvedSoon, today)).toBe(true)
+    })
+
+    // A holiday that starts today has started
+    test('not when it starts today', () => {
+        const startsToday = makeRequest('startsToday', 'approved', today, today)
+        expect(canRequestCancellation(startsToday, today)).toBe(false)
+    })
+
+    test('not when a cancellation is already pending', () => {
+        const waiting = { ...approvedSoon, cancellationStatus: 'pending' as const }
+        expect(canRequestCancellation(waiting, today)).toBe(false)
+    })
+
+    test('a pending request uses the normal Cancel instead', () => {
+        expect(canRequestCancellation(pendingLater, today)).toBe(false)
     })
 })

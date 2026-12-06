@@ -158,6 +158,8 @@ export interface HolidayRequestDto {
   fromTime?: string | null;
   /** @format time */
   toTime?: string | null;
+  cancellationStatus?: string | null;
+  cancellationReason?: string | null;
 }
 
 export interface CreateHolidayRequestDto {

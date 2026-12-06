@@ -12,6 +12,7 @@ import DaysOffPage from './pages/DaysOffPage'
 import MyWorkSchedulePage from './pages/MyWorkSchedulePage'
 import RulesPage from './pages/RulesPage'
 import TeamCalendarPage from './pages/TeamCalendarPage'
+import MyLedgerPage from './pages/MyLedgerPage'
 
 // Only lets in the given roles; everyone else goes to their own start page.
 // Checks the role every time the route renders, not only when App first loads.
@@ -30,6 +31,8 @@ export default function App() {
             <Route element={<Layout />}>
                 {/* Only employees have My holiday; accounting goes to Approvals */}
                 <Route path="/my-holiday" element={<RequireRole roles={['employee']}><MyHolidayPage /></RequireRole>} />
+                {/* Employee's own ledger month by month */}
+                <Route path="/my-ledger" element={<RequireRole roles={['employee']}><MyLedgerPage /></RequireRole>} />
                 {/* Employee's own schedule */}
                 <Route path="/my-work-schedule" element={<RequireRole roles={['employee']}><MyWorkSchedulePage /></RequireRole>} />
                 {/* Who is away; employees and accounting */}

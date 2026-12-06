@@ -8,6 +8,7 @@ import { loadMyBalance } from '../api/balance'
 import { filterLabels, filterRequests, todayIso, type RequestFilter } from '../utils/requests'
 import { api, toHolidayRequest } from '../api/client'
 import styles from '../styles/MyHolidayPage.module.css'
+import { Link } from 'react-router-dom'
 
 function balanceNote(a: AccountBalance): string {
     const parts = [`Earned ${a.earned.toFixed(2)} h`, `used ${a.used.toFixed(2)} h`]
@@ -119,6 +120,7 @@ export default function MyHolidayPage() {
                         Today
                     </button>
                 )}
+                <Link to="/my-ledger" className={styles.filter}>See month by month →</Link>
             </div>
 
             {balanceError && <p className={styles.empty} role="alert">Could not load your balance. Try again later.</p>}

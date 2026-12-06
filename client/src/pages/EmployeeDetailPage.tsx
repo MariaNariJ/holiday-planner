@@ -9,6 +9,7 @@ import { getUserRole } from '../utils/auth'
 import WorkScheduleHistory from '../components/WorkScheduleHistory'
 import AddPeriodPanel from '../components/AddPeriodPanel'
 import styles from '../styles/EmployeeDetailPage.module.css'
+import LedgerTable from '../components/LedgerTable'
 
 // Role as text
 const roleLabels: Record<Role, string> = {
@@ -146,6 +147,12 @@ export default function EmployeeDetailPage() {
                         <WorkScheduleHistory periods={periods} />
                     </section>
 
+                    {/* Earned, used and left month by month */}
+                    <section className={styles.card}>
+                        <h2 className={styles.sectionTitle}>Holiday ledger</h2>
+                        {id && <LedgerTable userId={id} />}
+                    </section>
+                    
                     {/* Only shown while adding */}
                     {isAdding && id && (
                         <AddPeriodPanel

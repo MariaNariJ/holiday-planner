@@ -185,7 +185,12 @@ export default function ApprovalsPage() {
                                 <Fragment key={r.id}>
                                     <tr>
                                         <td className={styles.name}>{r.employeeName}</td>
-                                        <td>{formatDateRange(r.fromDate, r.toDate)}</td>
+                                        <td>
+                                            {formatDateRange(r.fromDate, r.toDate)}
+                                            {r.fromTime && r.toTime && (
+                                                <span className={styles.partDay}>{r.fromTime}–{r.toTime}</span>
+                                            )}
+                                        </td>
                                         <td>{accountLabel[r.account]}</td>
                                         <td>{r.hours.toFixed(2)} h</td>
                                         {shownTab === 'handled' && <td>{r.decidedAt ? formatDate(r.decidedAt) : '–'}</td>}

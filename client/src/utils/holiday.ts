@@ -102,3 +102,23 @@ export function checkRequest(
 
     return checks
 }
+
+// Hours between two times like "08:00" and "12:30"
+export function partDayHours(from: string, to: string): number {
+    if (!from || !to) return 0
+    const [fh, fm] = from.split(':').map(Number)
+    const [th, tm] = to.split(':').map(Number)
+    const minutes = th * 60 + tm - (fh * 60 + fm)
+    return minutes > 0 ? minutes / 60 : 0
+}
+
+// Times every half hour, e.g. "06:00", "06:30" … "20:00"
+export function timeOptions(firstHour = 6, lastHour = 20): string[] {
+    const times: string[] = []
+    for (let h = firstHour; h <= lastHour; h++) {
+        const hour = String(h).padStart(2, '0')
+        times.push(`${hour}:00`)
+        if (h < lastHour) times.push(`${hour}:30`)
+    }
+    return times
+}

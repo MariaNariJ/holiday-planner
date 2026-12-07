@@ -12,5 +12,7 @@ public record ApprovalDto(
     [property: Required] string Status,
     string? Comment,
     DateTime? DecidedAt,
-    string? DecisionComment);
+    string? DecisionComment,
+    TimeOnly? FromTime = null,
+    TimeOnly? ToTime = null);
     

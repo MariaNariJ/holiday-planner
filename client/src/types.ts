@@ -12,6 +12,8 @@ export type HolidayRequest = {
     decisionComment: string | null // deny reason
     cancellationStatus: 'pending' | 'approved' | 'denied' | null
     cancellationReason: string | null
+    fromTime: string | null // "10:00", only for part of a day
+    toTime: string | null
 }
 
 // A holiday request as accounting sees it, with the employee's name.
@@ -26,6 +28,8 @@ export type Approval = {
     comment: string | null
     decidedAt: string | null // null while pending
     decisionComment: string | null // deny reason
+    fromTime: string | null // "10:00", only for part of a day
+    toTime: string | null
 }
 
 // Roles in the system

@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { Account, Balance, HolidayRequest } from '../types'
-import { calculateHolidayHours, checkRequest } from '../utils/holiday'
+import { calculateHolidayHours, checkRequest, partDayHours, timeOptions } from '../utils/holiday'
 import { api, readServerErrors, toHolidayRequest } from '../api/client'
 import { loadMyBalance } from '../api/balance'
 import { loadTeamCalendar } from '../api/teamCalendar'
@@ -21,10 +21,16 @@ type DisplayCheck = { state: 'ok' | 'bad' | 'todo'; text: string }
 // Names shown before "and N more"
 const MaxShown = 3
 
+// Times to choose from
+const Times = timeOptions()
+
 export default function NewRequestPanel({ available, onClose, onSubmit }: Props) {
     const [account, setAccount] = useState<Account>('weeks_1_5')
     const [fromDate, setFromDate] = useState('')
     const [toDate, setToDate] = useState('')
+    const [isPartDay, setIsPartDay] = useState(false)
+    const [fromTime, setFromTime] = useState('')
+    const [toTime, setToTime] = useState('')
     const [comment, setComment] = useState('')
     const [isSending, setIsSending] = useState(false)
     const [serverErrors, setServerErrors] = useState<string[]>([])
@@ -32,6 +38,9 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     // Saved with the dates they belong to
     const [away, setAway] = useState<{ key: string; list: ColleagueAway[] }>({ key: '', list: [] })
     const [firstDayBalance, setFirstDayBalance] = useState<{ date: string; balance: Balance } | null>(null)
+
+    // A part day is a single day
+    const lastDay = isPartDay ? fromDate : toDate
 
     // This year and the next two are enough
     useEffect(() => {
@@ -52,13 +61,13 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     }, [])
 
     useEffect(() => {
-        if (fromDate === '' || toDate === '' || fromDate > toDate) return
+        if (fromDate === '' || lastDay === '' || fromDate > lastDay) return
         let ignore = false
-        const key = `${fromDate}|${toDate}`
+        const key = `${fromDate}|${lastDay}`
 
-        loadTeamCalendar(fromDate, toDate)
+        loadTeamCalendar(fromDate, lastDay)
             .then((members) => {
-                if (!ignore) setAway({ key, list: colleaguesAway(members, getUserId(), fromDate, toDate) })
+                if (!ignore) setAway({ key, list: colleaguesAway(members, getUserId(), fromDate, lastDay) })
             })
             .catch(() => {
                 // Only information
@@ -67,7 +76,7 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         return () => {
             ignore = true
         }
-    }, [fromDate, toDate])
+    }, [fromDate, lastDay])
 
     // The server checks the balance on the first day
     useEffect(() => {
@@ -87,15 +96,24 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         }
     }, [fromDate])
 
-    const hasDates = fromDate !== '' && toDate !== ''
-    const awayNow = away.key === `${fromDate}|${toDate}` ? away.list : []
-    const { days, hours } = calculateHolidayHours(fromDate, toDate, holidays)
+    const hasDates = fromDate !== '' && lastDay !== '' && (!isPartDay || (fromTime !== '' && toTime !== ''))
+    const awayNow = away.key === `${fromDate}|${lastDay}` ? away.list : []
+
+    // Whole days, or the hours between the times
+    const wholeDays = calculateHolidayHours(fromDate, lastDay, holidays)
+    const days = wholeDays.days
+    const hours = isPartDay ? (days > 0 ? partDayHours(fromTime, toTime) : 0) : wholeDays.hours
+
     const firstDay = firstDayBalance?.date === fromDate ? firstDayBalance.balance : null
     const availableOnFirstDay = firstDay
         ? (account === 'weeks_1_5' ? firstDay.weeks1To5.available : firstDay.week6.available)
         : available[account]
     const balanceAfter = availableOnFirstDay - hours
-    const checks = hasDates ? checkRequest(account, fromDate, toDate, days, hours, availableOnFirstDay) : []
+
+    const checks = hasDates ? checkRequest(account, fromDate, lastDay, days, hours, availableOnFirstDay) : []
+    if (hasDates && isPartDay && hours === 0 && days > 0) {
+        checks.push({ ok: false, text: '"To" must be after "From"' })
+    }
     const isValid = hasDates && checks.every((c) => c.ok)
 
     // Rules in grey before dates are picked
@@ -139,8 +157,11 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
             const res = await api.api.holidayRequestsCreate({
                 account,
                 fromDate,
-                toDate,
+                toDate: lastDay,
                 comment: comment.trim() || undefined,
+                // The server reads "HH:mm:ss"
+                fromTime: isPartDay ? `${fromTime}:00` : undefined,
+                toTime: isPartDay ? `${toTime}:00` : undefined,
             })
             onSubmit(toHolidayRequest(res.data))
         } catch (error) {
@@ -182,28 +203,77 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                         </select>
                     </label>
 
-                    <div className={styles.dates}>
-                        <label className={styles.field}>
-                            First day
-                            <input
-                                className={styles.input}
-                                type="date"
-                                value={fromDate}
-                                onChange={(e) => setFromDate(e.target.value)}
-                            />
-                        </label>
-                        <label className={styles.field}>
-                            Last day
-                            <input
-                                className={styles.input}
-                                type="date"
-                                value={toDate}
-                                min={fromDate || undefined}
-                                onChange={(e) => setToDate(e.target.value)}
-                            />
-                        </label>
-                    </div>
-                    <p className={styles.hint}>Whole days only. Weekends, public holidays and company days off are skipped.</p>
+                    <label className={styles.checkbox}>
+                        <input type="checkbox" checked={isPartDay} onChange={(e) => setIsPartDay(e.target.checked)} />
+                        Part of a day
+                    </label>
+
+                    {isPartDay ? (
+                        <>
+                            <label className={styles.field}>
+                                Day
+                                <input
+                                    className={styles.input}
+                                    type="date"
+                                    value={fromDate}
+                                    onChange={(e) => setFromDate(e.target.value)}
+                                />
+                            </label>
+                            <div className={styles.dates}>
+                                <label className={styles.field}>
+                                    From
+                                    <select
+                                        className={styles.input}
+                                        value={fromTime}
+                                        onChange={(e) => setFromTime(e.target.value)}
+                                    >
+                                        <option value="">Choose</option>
+                                        {Times.map((t) => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                </label>
+                                <label className={styles.field}>
+                                    To
+                                    <select
+                                        className={styles.input}
+                                        value={toTime}
+                                        onChange={(e) => setToTime(e.target.value)}
+                                    >
+                                        <option value="">Choose</option>
+                                        {/* Only times after "From" */}
+                                        {Times.filter((t) => !fromTime || t > fromTime).map((t) => (
+                                            <option key={t} value={t}>{t}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </div>
+                            <p className={styles.hint}>The times must be inside your working hours that day.</p>
+                        </>
+                    ) : (
+                        <>
+                            <div className={styles.dates}>
+                                <label className={styles.field}>
+                                    First day
+                                    <input
+                                        className={styles.input}
+                                        type="date"
+                                        value={fromDate}
+                                        onChange={(e) => setFromDate(e.target.value)}
+                                    />
+                                </label>
+                                <label className={styles.field}>
+                                    Last day
+                                    <input
+                                        className={styles.input}
+                                        type="date"
+                                        value={toDate}
+                                        min={fromDate || undefined}
+                                        onChange={(e) => setToDate(e.target.value)}
+                                    />
+                                </label>
+                            </div>
+                            <p className={styles.hint}>Weekends, public holidays and company days off are skipped.</p>
+                        </>
+                    )}
 
                     <div className={styles.summary} aria-live="polite">
                         <div className={styles.stat}>

@@ -50,7 +50,7 @@ public class ApprovalsController(AppDataConnection db) : ControllerBase
         var requests = await ordered
             .Select(x => new ApprovalDto(
                 x.r.Id, x.u.FullName, x.r.Account, x.r.FromDate, x.r.ToDate, x.r.Hours, x.r.Status,
-                x.r.Comment, x.r.DecidedAt, x.r.DecisionComment))
+                x.r.Comment, x.r.DecidedAt, x.r.DecisionComment, x.r.FromTime, x.r.ToTime))
             .ToListAsync();
 
         return Ok(requests);

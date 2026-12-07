@@ -225,7 +225,12 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                                     <select
                                         className={styles.input}
                                         value={fromTime}
-                                        onChange={(e) => setFromTime(e.target.value)}
+                                        onChange={(e) => {
+                                            const next = e.target.value
+                                            setFromTime(next)
+                                            // "To" must stay after "From"
+                                            if (toTime && toTime <= next) setToTime('')
+                                        }}
                                     >
                                         <option value="">Choose</option>
                                         {Times.map((t) => <option key={t} value={t}>{t}</option>)}

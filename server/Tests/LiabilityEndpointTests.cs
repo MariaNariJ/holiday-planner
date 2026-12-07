@@ -118,16 +118,19 @@ public class LiabilityEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixtu
         Assert.Equal(["fullName", "userId", "week6Hours", "weeks1To5Hours"], employee);
     }
     
+    // Accounting and the system owner log in with separate accounts
     [Fact]
-    public async Task The_accountant_is_counted_but_the_system_owner_is_left_out()
+    public async Task Only_employees_are_counted()
     {
+        var employee = await CreateEmployeeAsync();
         var accountant = await CreateEmployeeAsync("accounting");
         var systemOwner = await InsertSystemOwnerAsync();
         using var client = fixture.CreateAuthenticatedClient("accounting");
 
         var liability = await client.GetFromJsonAsync<LiabilityDto>("/api/liability?date=2026-09-30");
 
-        Assert.Contains(liability!.Employees, e => e.UserId == accountant);
+        Assert.Contains(liability!.Employees, e => e.UserId == employee);
+        Assert.DoesNotContain(liability.Employees, e => e.UserId == accountant);
         Assert.DoesNotContain(liability.Employees, e => e.UserId == systemOwner);
     }
 

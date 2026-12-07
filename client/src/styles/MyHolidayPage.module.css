@@ -278,3 +278,10 @@
     outline: 2px solid #2563eb;
     outline-offset: 2px;
 }
+
+/* Times for part of a day */
+.partDay {
+    display: block;
+    font-size: 0.85rem;
+    color: #6b7280;
+}

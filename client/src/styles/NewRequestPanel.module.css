@@ -237,3 +237,13 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
     margin: 0.25rem 0 0;
     color: #6b7280;
 }
+
+/* Part of a day */
+.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: -0.25rem 0 0;
+    font-weight: 500;
+    cursor: pointer;
+}

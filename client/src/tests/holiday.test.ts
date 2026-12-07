@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { calculateHolidayHours, checkRequest } from '../utils/holiday'
+import { calculateHolidayHours, checkRequest, partDayHours, timeOptions } from '../utils/holiday'
 
 // December 2026: Mon 7 – Fri 11 is a full week, Sat 12 – Sun 13 is a weekend, Mon 21 – Thu 24 is before Christmas
 describe('calculateHolidayHours', () => {
@@ -39,5 +39,32 @@ describe('checkRequest debt', () => {
     test('week 6 cannot go into debt', () => {
         const checks = checkRequest('week_6', '2027-03-01', '2027-03-01', 1, 7.5, 0, today)
         expect(checks.at(-1)?.ok).toBe(false)
+    })
+})
+
+describe('partDayHours', () => {
+    test('half a day', () => {
+        expect(partDayHours('08:00', '12:00')).toBe(4)
+    })
+
+    test('works with minutes', () => {
+        expect(partDayHours('08:00', '11:30')).toBe(3.5)
+    })
+
+    test('to before from gives 0', () => {
+        expect(partDayHours('12:00', '08:00')).toBe(0)
+    })
+
+    test('missing time gives 0', () => {
+        expect(partDayHours('', '12:00')).toBe(0)
+    })
+})
+
+describe('timeOptions', () => {
+    test('every half hour from 06:00 to 20:00', () => {
+        const times = timeOptions()
+        expect(times[0]).toBe('06:00')
+        expect(times[1]).toBe('06:30')
+        expect(times.at(-1)).toBe('20:00')
     })
 })

@@ -1,7 +1,7 @@
 ﻿import { Api, type ApprovalDto, type HolidayRequestDto } from './api'
 import type { Account, Approval, HolidayRequest, RequestStatus } from '../types'
 
-// Empty baseUrl so calls go to /api/... and the Vite proxy forwards them to the backend.
+// Empty baseUrl: the Vite proxy forwards /api to the backend
 export const api = new Api({
     baseUrl: import.meta.env.VITE_API_URL || '',
     baseApiParams: {
@@ -16,20 +16,21 @@ export const api = new Api({
     }
 })
 
-// Narrows account and status to our own types
 export function toHolidayRequest(dto: HolidayRequestDto): HolidayRequest {
     return {
         ...dto,
         account: dto.account as Account,
         status: dto.status as RequestStatus,
-        comment: dto.comment ?? null, // undefined becomes null
+        comment: dto.comment ?? null,
         decisionComment: dto.decisionComment ?? null,
         cancellationStatus: (dto.cancellationStatus ?? null) as HolidayRequest['cancellationStatus'],
         cancellationReason: dto.cancellationReason ?? null,
+        // "10:00:00" → "10:00"
+        fromTime: dto.fromTime ? dto.fromTime.slice(0, 5) : null,
+        toTime: dto.toTime ? dto.toTime.slice(0, 5) : null,
     }
 }
 
-// Missing optional fields become null
 export function toApproval(dto: ApprovalDto): Approval {
     return {
         ...dto,
@@ -38,11 +39,12 @@ export function toApproval(dto: ApprovalDto): Approval {
         comment: dto.comment ?? null,
         decidedAt: dto.decidedAt ?? null,
         decisionComment: dto.decisionComment ?? null,
+        fromTime: dto.fromTime ? dto.fromTime.slice(0, 5) : null,
+        toTime: dto.toTime ? dto.toTime.slice(0, 5) : null,
     }
 }
 
-// Turns an error from the API into readable messages.
-// Our rules send { errors: [...] }, ASP.NET validation sends { errors: { Field: [...] } }.
+// Our rules send { errors: [...] }, ASP.NET validation sends { errors: { Field: [...] } }
 export function readServerErrors(error: unknown): string[] {
     const body = (error as { error?: unknown })?.error
     if (typeof body === 'string') return [body]

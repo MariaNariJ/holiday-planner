@@ -10,6 +10,7 @@ function makeRequest(id: string, status: RequestStatus, fromDate: string, toDate
     return {
         id, account: 'weeks_1_5', fromDate, toDate, hours: 7.5, status,
         comment: null, decisionComment: null, cancellationStatus: null, cancellationReason: null,
+        fromTime: null, toTime: null,
     }
 }
 

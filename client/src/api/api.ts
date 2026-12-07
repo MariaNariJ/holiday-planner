@@ -32,6 +32,10 @@ export interface ApprovalDto {
   /** @format date-time */
   decidedAt?: string | null;
   decisionComment?: string | null;
+  /** @format time */
+  fromTime?: string | null;
+  /** @format time */
+  toTime?: string | null;
 }
 
 export interface ProblemDetails {

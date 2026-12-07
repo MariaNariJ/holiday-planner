@@ -336,3 +336,10 @@
     margin: 0 0 1rem;
     color: var(--muted);
 }
+
+/* Times for part of a day */
+.partDay {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+}

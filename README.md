@@ -33,11 +33,11 @@ Business Esbjerg is a business development council for the Esbjerg area. Like al
 The system runs on Render's free plan. If no one has used it for a while, it goes to sleep. The first request can then take up to a minute. After that it works without any issues. 
 ### Test users
 
-| Role       | Username | Password |
-|------------|----------|----------|
-| Employee   | ...      | ...      |
-| Accounting | ...      | ...      |
-| Admin      | ...      | ...      |
+| Role         | Username | Password |
+|--------------|----------|----------|
+| Employee     | ...      | ...      |
+| Accounting   | ...      | ...      |
+| System owner | ...      | ...      |
 
 ## Tech stack and architecture
 Describe the technologies we used and how the project is structed

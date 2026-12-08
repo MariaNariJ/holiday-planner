@@ -4,6 +4,7 @@ using Api.Dtos;
 using Npgsql;
 using Tests;
 using Xunit;
+using System.Text.Json;
 
 public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 {
@@ -73,6 +74,21 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
         var login = await anonymous.PostAsJsonAsync("/api/auth/login", new { email, password = "long-enough-pw" });
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+    
+    // An account made by the system owner must choose its own password at first login
+    [Fact]
+    public async Task A_new_user_must_change_the_temporary_password()
+    {
+        using var owner = fixture.CreateAuthenticatedClient("system_owner");
+        var email = $"{Guid.NewGuid()}@test.dk";
+        await owner.PostAsJsonAsync("/api/users", NewUser(email));
+
+        using var anonymous = fixture.Factory.CreateClient();
+        var login = await anonymous.PostAsJsonAsync("/api/auth/login", new { email, password = "long-enough-pw" });
+
+        var body = await login.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("user").GetProperty("mustChangePassword").GetBoolean());
     }
 
     [Fact]

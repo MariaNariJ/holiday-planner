@@ -132,7 +132,7 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
 
     [HttpPost("{id:guid}/deny")]
     [Authorize(Roles = "accounting")]
-    public async Task<IActionResult> Deny(Guid id, DenyRequestDto? dto)
+    public async Task<IActionResult> Deny(Guid id, [FromBody] DenyRequestDto? dto = null)
     {
         var comment = dto?.Comment?.Trim();
         if (string.IsNullOrEmpty(comment)) comment = null;

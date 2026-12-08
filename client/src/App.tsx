@@ -4,7 +4,7 @@ import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import MyHolidayPage from './pages/MyHolidayPage'
 import ApprovalsPage from './pages/ApprovalsPage'
-import { getUserRole, homePath } from './utils/auth'
+import { getUserRole, homePath, mustChangePassword } from './utils/auth'
 import EmployeesPage from './pages/EmployeesPage'
 import EmployeeDetailPage from './pages/EmployeeDetailPage'
 import type { Role } from './types'
@@ -14,10 +14,13 @@ import RulesPage from './pages/RulesPage'
 import TeamCalendarPage from './pages/TeamCalendarPage'
 import MyLedgerPage from './pages/MyLedgerPage'
 import LiabilityPage from './pages/LiabilityPage'
+import ChangePasswordPage from './pages/ChangePasswordPage'
+
 
 // Only lets in the given roles; everyone else goes to their own start page.
 // Checks the role every time the route renders, not only when App first loads.
 function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
+    if (mustChangePassword()) return <Navigate to="/change-password" replace />
     const role = getUserRole()
     return roles.includes(role as Role) ? children : <Navigate to={homePath(role)} replace />
 }
@@ -27,7 +30,8 @@ export default function App() {
         <Routes>
             {/* No sidebar for login */}
             <Route path="/login" element={<LoginPage />} />
-
+            {/* New users choose their own password before anything else; no sidebar either */}
+            <Route path="/change-password" element={<ChangePasswordPage />} />
             {/* All other pages share the layout with the sidebar */}
             <Route element={<Layout />}>
                 {/* Only employees have My holiday; accounting goes to Approvals */}

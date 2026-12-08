@@ -54,6 +54,26 @@ CREATE TABLE cancellation_requests (
 CREATE UNIQUE INDEX one_pending_cancellation_per_holiday
     ON cancellation_requests (holiday_request_id) WHERE status = 'pending';
 
+-- An employee's request to move unused holiday to the next holiday period.
+-- Accounting decides. Only the request is stored here; the balance is not changed by this table.
+CREATE TABLE transfer_requests (
+                                   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                                   requested_by     uuid NOT NULL REFERENCES users(id),
+                                   account          text NOT NULL CHECK (account IN ('weeks_1_5', 'week_6')),
+                                   hours            numeric(6,2) NOT NULL CHECK (hours > 0),
+                                   expires_on       date NOT NULL,
+                                   status           text NOT NULL DEFAULT 'pending'
+                                       CHECK (status IN ('pending', 'approved', 'denied')),
+                                   decided_by       uuid REFERENCES users(id),
+                                   decided_at       timestamptz,
+                                   decision_comment text,
+                                   created_at       timestamptz NOT NULL DEFAULT now()
+);
+
+-- An employee can have only one pending transfer request per account. After a decision they can ask again.
+CREATE UNIQUE INDEX one_pending_transfer_per_account
+    ON transfer_requests (requested_by, account) WHERE status = 'pending';
+
 CREATE TABLE public_holidays (
                                  id    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
                                  date  date NOT NULL UNIQUE,
@@ -102,4 +122,5 @@ VALUES ('weeks_1_5_days_per_month', 2.08, '2020-09-01'),
        ('main_holiday_days', 15, '2020-09-01'),
        ('notice_months_main_holiday', 3, '2020-09-01'),
        ('notice_months_other_holiday', 1, '2020-09-01'),
-       ('max_debt_days', 5, '2020-09-01');
+       ('max_debt_days', 5, '2020-09-01'),
+       ('max_transfer_days', 0, '2020-09-01');

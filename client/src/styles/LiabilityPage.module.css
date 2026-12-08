@@ -1,0 +1,103 @@
+﻿.title {
+    margin: 0 0 6px;
+}
+
+.lead {
+    margin: 0 0 20px;
+    color: var(--muted);
+}
+
+/* Date picker */
+.dateRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.dateRow label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.dateRow input {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    font: inherit;
+}
+
+.todayButton {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Card and table */
+.card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+}
+
+.empty {
+    margin: 0;
+    color: var(--muted);
+}
+
+.tableWrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th,
+.table td {
+    padding: 12px 16px;
+    text-align: left;
+}
+
+.table thead th {
+    background: var(--cream);
+    font-weight: 600;
+}
+
+.table tbody th {
+    font-weight: 600;
+}
+
+.table tbody td,
+.table tbody th {
+    border-top: 1px solid var(--border);
+}
+
+/* Numbers line up */
+.table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.negative {
+    color: #9b1c1c;
+}
+
+/* Whole company */
+.totalRow th,
+.totalRow td {
+    border-top: 2px solid var(--navy);
+    font-weight: 700;
+}

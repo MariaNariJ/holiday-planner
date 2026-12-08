@@ -70,6 +70,7 @@ export default function Layout() {
                     {/* Who is away */}
                     {(isEmployee || isAccounting) && <NavLink to="/team-calendar">Team calendar</NavLink>}
                     {(isAccounting || isSystemOwner) && <NavLink to="/employees">Employees</NavLink>}
+                    {isAccounting && <NavLink to="/liability">Holiday liability</NavLink>}
                     {isSystemOwner && <NavLink to="/days-off">Days off</NavLink>}
                     {isSystemOwner && <NavLink to="/rules">Holiday rules</NavLink>}
                 </nav>

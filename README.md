@@ -33,11 +33,11 @@ Business Esbjerg is a business development council for the Esbjerg area. Like al
 The system runs on Render's free plan. If no one has used it for a while, it goes to sleep. The first request can then take up to a minute. After that it works without any issues. 
 ### Test users
 
-| Role       | Username | Password |
-|------------|----------|----------|
-| Employee   | ...      | ...      |
-| Accounting | ...      | ...      |
-| Admin      | ...      | ...      |
+| Role         | Username | Password |
+|--------------|----------|----------|
+| Employee     | ...      | ...      |
+| Accounting   | ...      | ...      |
+| System owner | ...      | ...      |
 
 ## Tech stack and architecture
 Describe the technologies we used and how the project is structed
@@ -62,15 +62,32 @@ How we tested and why we chose this approach
 
 ## Way of working
 How we worked and why we chose this approach
-### GitHub Project Board halfway: 
-screenshot
+### GitHub Project board halfway: 
+(23 November 2026)
+
+![Project board halfway](docs/images/board-halfway.png)
 ### GitHub Project Board final:
 screenshot
 
 ## Sustainability 
 How we measured and improved the performance of our application with Lighthouse
 ### Lighthouse before:
-screenshot
+(23 November 2026)
+
+Measured on the deployed client, desktop.
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| My holiday | 100 | 100 | 96 | 90 |
+| Absence requests | 100 | 100 | 96 | 90 |
+
+![Lighthouse before, My holiday](docs/images/lighthouse-before-my-holiday.png)
+
+Two things kept the scores below 100:
+
+- **Render-blocking fonts.** Google Fonts was loaded from another server and blocked the first render for about 290 ms.
+- **No meta description.** Search engines had no short text about the page, so SEO was 90.
+
 ### Lighthouse after:
 screenshot
 

@@ -44,6 +44,7 @@ export type Employee = {
     employmentStart: string // "2024-01-01"
     weeklyHours: number // 37 = full-time
 }
+
 // One working day, times as "HH:mm". null = does not work that day.
 export type WorkDay = { from: string; to: string } | null
 
@@ -89,6 +90,7 @@ export type DayOff = {
     date: string
     name: string
 }
+
 // One holiday account on a date
 export type AccountBalance = {
     earned: number
@@ -104,6 +106,7 @@ export type Balance = {
     weeks1To5: AccountBalance
     week6: AccountBalance
 }
+
 // A request to cancel approved holiday, as accounting sees it
 export type CancellationRequest = {
     id: string
@@ -117,5 +120,21 @@ export type CancellationRequest = {
     createdAt: string
     decidedAt: string | null
     decisionComment: string | null
+}
+
+// Remaining hours for one employee
+export type EmployeeLiability = {
+    userId: string
+    fullName: string
+    weeks1To5Hours: number
+    week6Hours: number
+}
+
+// Remaining hours for the whole company on a date
+export type Liability = {
+    date: string
+    employees: EmployeeLiability[]
+    totalWeeks1To5Hours: number
+    totalWeek6Hours: number
 }
 

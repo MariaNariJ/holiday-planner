@@ -81,6 +81,10 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
                 return BadRequest($"You can transfer at most {check.MaxDays} days from weeks 1-5.");
         }
 
+        // Only holiday that would otherwise expire on that date can be moved
+        var expiring = Math.Round(await balances.ExpiringHours(userId, dto.Account, expiresOn) ?? 0m, 2);
+        if (dto.Hours > expiring)
+            return BadRequest($"You can transfer at most {expiring} hours: that is what is left of the holiday that expires on {expiresOn:dd-MM-yyyy}.");
         var alreadyPending = await db.TransferRequests.AnyAsync(r =>
             r.RequestedBy == userId && r.Account == dto.Account && r.Status == "pending");
         if (alreadyPending)
@@ -128,7 +132,21 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
 
     [HttpPost("{id:guid}/approve")]
     [Authorize(Roles = "accounting")]
-    public Task<IActionResult> Approve(Guid id) => Decide(id, "approved", null);
+    public async Task<IActionResult> Approve(Guid id)
+    {
+        var request = await db.TransferRequests.FirstOrDefaultAsync(r => r.Id == id);
+
+        // The employee may have booked holiday since asking, so check again before moving anything
+        if (request is { Status: "pending" })
+        {
+            var expiring = Math.Round(
+                await balances.ExpiringHours(request.RequestedBy, request.Account, request.ExpiresOn) ?? 0m, 2);
+            if (request.Hours > expiring)
+                return Conflict($"Only {expiring} hours are left that expire on {request.ExpiresOn:dd-MM-yyyy}. Deny the request, or ask the employee for a smaller one.");
+        }
+
+        return await Decide(id, "approved", null);
+    }
 
     [HttpPost("{id:guid}/deny")]
     [Authorize(Roles = "accounting")]

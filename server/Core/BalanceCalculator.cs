@@ -51,6 +51,38 @@ public static class BalanceCalculator
                 transferList.Where(t => t.Account == Week6Account),
                 schedule, publicHolidays));
     }
+    
+    // Hours still left in one account's holiday that expires on a date.
+    // A transfer can only move what would otherwise expire then.
+    public static decimal LeftExpiringOn(
+        DateOnly expiresOn,
+        string account,
+        DateOnly employmentStart,
+        ScheduleHours schedule,
+        IEnumerable<RuleValue> rules,
+        IEnumerable<BookedHoliday> bookings,
+        ISet<DateOnly> publicHolidays,
+        IEnumerable<TransferredHoliday>? transfers = null)
+    {
+        var ruleList = rules.ToList();
+        var isWeek6 = account == Week6Account;
+        var countFrom = FirstCountedDay(ruleList,
+            isWeek6 ? HolidayRuleKeys.Week6HoursPerMonth : HolidayRuleKeys.Weeks1To5DaysPerMonth, employmentStart);
+
+        var earned = isWeek6
+            ? EarnedWeek6.Earned(countFrom, expiresOn, schedule, ruleList)
+            : EarnedWeeks1To5.Earned(countFrom, expiresOn, schedule, ruleList);
+
+        // The same Allocate as the balance, so the check always matches what the employee sees
+        var (pots, _, _) = Allocate(earned,
+            bookings.Where(b => b.Account == account),
+            (transfers ?? []).Where(t => t.Account == account),
+            schedule, publicHolidays);
+
+        // Holiday that was already transferred once is not moved again
+        var days = pots.Where(p => p.Earned.ExpiresOn == expiresOn && !p.Earned.IsTransfer).Sum(p => p.Left);
+        return days * (schedule.WeeklyHours(expiresOn) / 5);
+    }
 
     // Holiday is only counted from the first rule (the holiday law from 1 Sep 2020).
     // Older months earn nothing here; that holiday expired long ago.

@@ -73,6 +73,16 @@ public class BalanceService(AppDataConnection db)
 
         return new TransferCheck(balance.Weeks1To5.AvailableHours, balance.Week6.AvailableHours, dayHours, maxDays);
     }
+    
+    // Hours of one account that expire on a date. Null when the user does not exist.
+    public async Task<decimal?> ExpiringHours(Guid userId, string account, DateOnly expiresOn)
+    {
+        var data = await Load(userId);
+        return data is null
+            ? null
+            : BalanceCalculator.LeftExpiringOn(expiresOn, account, data.EmploymentStart, data.Schedule,
+                data.Rules, data.Bookings, data.Holidays, data.Transfers);
+    }
 
     public record TransferCheck(decimal Weeks1To5Hours, decimal Week6Hours, decimal DayHours, decimal MaxDays);
 

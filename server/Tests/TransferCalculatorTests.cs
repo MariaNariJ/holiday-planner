@@ -107,4 +107,32 @@ public class TransferCalculatorTests
         Assert.Equal(147.70m, R(december.Expired));  // (24.96 − 5) days × 7.4
         Assert.Equal(98.57m, R(december.Balance));   // (33.28 − 19.96) days × 7.4
     }
+    
+    private static decimal LeftOnEndOf2027(IEnumerable<BookedHoliday> bookings, params TransferredHoliday[] transfers) =>
+        BalanceCalculator.LeftExpiringOn(EndOf2027, BalanceCalculator.Weeks1To5Account, StartSep2026, FullTime,
+            Rules, bookings, NoPublicHolidays, transfers);
+
+    [Fact]
+    public void Everything_from_the_old_holiday_year_can_be_transferred_when_nothing_is_used()
+    {
+        // 12 × 2.08 = 24.96 days expire on 31 Dec 2027 = 184.70 h
+        Assert.Equal(184.70m, R(LeftOnEndOf2027([])));
+    }
+
+    [Fact]
+    public void Holiday_already_taken_cannot_also_be_transferred()
+    {
+        var november = new BookedHoliday(new DateOnly(2027, 11, 1), new DateOnly(2027, 11, 5),
+            BalanceCalculator.Weeks1To5Account, IsPending: false);
+
+        // 24.96 − 5 = 19.96 days
+        Assert.Equal(147.70m, R(LeftOnEndOf2027([november])));
+    }
+
+    [Fact]
+    public void Holiday_already_transferred_cannot_be_transferred_again()
+    {
+        // A first transfer of 5 days leaves 19.96 days
+        Assert.Equal(147.70m, R(LeftOnEndOf2027([], Weeks1To5(37m))));
+    }
 }

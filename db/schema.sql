@@ -8,6 +8,7 @@ CREATE TABLE users (
                        full_name         text NOT NULL,
                        role              text NOT NULL CHECK (role IN ('employee', 'accounting', 'system_owner')),
                        employment_start  date NOT NULL,
+                       must_change_password boolean NOT NULL DEFAULT false,
                        created_at        timestamptz NOT NULL DEFAULT now()
 );
 

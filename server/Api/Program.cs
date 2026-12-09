@@ -77,6 +77,23 @@ if (!app.Environment.IsDevelopment())
 
 app.UseCors("Frontend");
 app.UseAuthentication();
+
+// A user with a temporary password may only use /api/auth (log in, me, change password)
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (context.User.HasClaim("must_change_password", "true")
+        && path.StartsWithSegments("/api")
+        && !path.StartsWithSegments("/api/auth"))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(new { message = "You must change your password first." });
+        return;
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 
 app.MapControllers();

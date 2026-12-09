@@ -22,6 +22,9 @@ public class User
 
     [Column("employment_start")]
     public DateOnly EmploymentStart { get; set; }
+    
+    [Column("must_change_password"), NotNull]
+    public bool MustChangePassword { get; set; }
 
     [Column("created_at", SkipOnInsert = true, SkipOnUpdate = true)]
     public DateTime CreatedAt { get; set; }

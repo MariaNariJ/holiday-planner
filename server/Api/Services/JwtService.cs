@@ -13,13 +13,17 @@ public class JwtService(IConfiguration configuration)
         var key = configuration["Jwt:Key"]
                   ?? throw new InvalidOperationException("JWT key missing.");
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim("role", user.Role),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+
+        // Accounts made by the system owner must choose their own password first
+        if (user.MustChangePassword)
+            claims.Add(new Claim("must_change_password", "true"));
 
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),

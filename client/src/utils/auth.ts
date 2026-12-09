@@ -31,6 +31,12 @@ export function getUserRole(): string | null {
     return typeof role === 'string' ? role : null
 }
 
+// True when the user still has the temporary password from the system owner
+export function mustChangePassword(): boolean {
+    if (!isAuthenticated()) return false
+    return readPayload()?.must_change_password === 'true'
+}
+
 // Shows who is logged in; falls back to email if the token has no name
 export function getUserName(): string | null {
     if (!isAuthenticated()) return null
@@ -41,6 +47,7 @@ export function getUserName(): string | null {
 
 // Each role's start page. Used after login and when someone opens a page they may not see.
 export function homePath(role: string | null): string {
+    if (mustChangePassword()) return '/change-password'
     if (role === 'employee') return '/my-holiday'
     if (role === 'accounting') return '/approvals'
     if (role === 'system_owner') return '/employees'

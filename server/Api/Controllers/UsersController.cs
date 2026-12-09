@@ -69,6 +69,7 @@ public class UsersController(AppDataConnection db, PasswordService passwordServi
             FullName = input.FullName.Trim(),
             Role = input.Role,
             EmploymentStart = input.EmploymentStart,
+            MustChangePassword = true,
         };
         user.PasswordHash = passwordService.HashPassword(user, input.TemporaryPassword);
 

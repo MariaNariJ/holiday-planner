@@ -1,5 +1,6 @@
 ﻿import { beforeEach, describe, expect, test } from 'bun:test'
-import { getUserName, getUserRole, homePath, isAuthenticated } from '../utils/auth'
+import { getUserName, getUserRole, homePath, isAuthenticated, mustChangePassword } from '../utils/auth'
+
 
 // Bun has no sessionStorage, so we fake it with a Map
 const store = new Map<string, string>()
@@ -80,5 +81,26 @@ describe('homePath', () => {
     test('an unknown or missing role goes to login', () => {
         expect(homePath(null)).toBe('/login')
         expect(homePath('admin')).toBe('/login')
+    })
+})
+
+describe('mustChangePassword', () => {
+    test('is true when the token has the marker', () => {
+        store.set('token', makeToken({ role: 'employee', must_change_password: 'true', exp: inOneHour }))
+        expect(mustChangePassword()).toBe(true)
+    })
+
+    test('is false for a normal token', () => {
+        store.set('token', makeToken({ role: 'employee', exp: inOneHour }))
+        expect(mustChangePassword()).toBe(false)
+    })
+
+    test('is false when logged out', () => {
+        expect(mustChangePassword()).toBe(false)
+    })
+
+    test('homePath sends the user to choose a password first', () => {
+        store.set('token', makeToken({ role: 'employee', must_change_password: 'true', exp: inOneHour }))
+        expect(homePath('employee')).toBe('/change-password')
     })
 })

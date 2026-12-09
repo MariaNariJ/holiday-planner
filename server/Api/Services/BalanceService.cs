@@ -21,7 +21,7 @@ public class BalanceService(AppDataConnection db)
         var data = await Load(userId);
         return data is null
             ? null
-            : HolidayLedger.Calculate(upTo, data.EmploymentStart, data.Schedule, data.Rules, data.Bookings, data.Holidays);
+            : HolidayLedger.Calculate(upTo, data.EmploymentStart, data.Schedule, data.Rules, data.Bookings, data.Holidays, data.Transfers);
     }
     
     // Remaining holiday of every employee on a date.
@@ -79,10 +79,10 @@ public class BalanceService(AppDataConnection db)
     // Everything loaded once, so the balance can be calculated on several dates.
     private record Data(
         DateOnly EmploymentStart, ScheduleHours Schedule, List<RuleValue> Rules,
-        List<BookedHoliday> Bookings, HashSet<DateOnly> Holidays)
+        List<BookedHoliday> Bookings, HashSet<DateOnly> Holidays, List<TransferredHoliday> Transfers)
     {
         public Balance On(DateOnly date) =>
-            BalanceCalculator.Calculate(date, EmploymentStart, Schedule, Rules, Bookings, Holidays);
+            BalanceCalculator.Calculate(date, EmploymentStart, Schedule, Rules, Bookings, Holidays, Transfers);
     }
 
     private async Task<Data?> Load(Guid userId)
@@ -105,6 +105,12 @@ public class BalanceService(AppDataConnection db)
         // Public holidays and company days off cost nothing, same as in Create.
         var holidays = (await db.PublicHolidays.Select(h => h.Date).ToListAsync()).ToHashSet();
 
-        return new Data(user.EmploymentStart, WorkScheduleMapping.ToScheduleHours(schedules), rules, bookings, holidays);
+        // Only approved transfers move holiday. Pending and denied ones change nothing.
+        var transfers = (await db.TransferRequests
+                .Where(t => t.RequestedBy == userId && t.Status == "approved")
+                .ToListAsync())
+            .Select(t => new TransferredHoliday(t.Account, t.ExpiresOn, t.Hours)).ToList();
+
+        return new Data(user.EmploymentStart, WorkScheduleMapping.ToScheduleHours(schedules), rules, bookings, holidays, transfers);
     }
 }

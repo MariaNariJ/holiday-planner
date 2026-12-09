@@ -60,6 +60,21 @@ public class BalanceService(AppDataConnection db)
 
         return new BalanceCheck(account.AvailableDays, withRequest.On(august31).Weeks1To5.AvailableDays, maxDebtDays);
     }
+    
+    // What a transfer request needs: hours available in each account today, the length of a day, and the transfer limit.
+    public async Task<TransferCheck?> CheckTransfer(Guid userId, DateOnly today)
+    {
+        var data = await Load(userId);
+        if (data is null) return null;
+
+        var balance = data.On(today);
+        var maxDays = HolidayRuleLookup.ValueOn(data.Rules, HolidayRuleKeys.MaxTransferDays, today) ?? 0m;
+        var dayHours = data.Schedule.WeeklyHours(today) / 5;
+
+        return new TransferCheck(balance.Weeks1To5.AvailableHours, balance.Week6.AvailableHours, dayHours, maxDays);
+    }
+
+    public record TransferCheck(decimal Weeks1To5Hours, decimal Week6Hours, decimal DayHours, decimal MaxDays);
 
     // Everything loaded once, so the balance can be calculated on several dates.
     private record Data(

@@ -9,11 +9,12 @@ public static class HolidayRuleKeys
     public const string NoticeMonthsMainHoliday = "notice_months_main_holiday";
     public const string NoticeMonthsOtherHoliday = "notice_months_other_holiday";
     public const string MaxDebtDays = "max_debt_days";
+    public const string MaxTransferDays = "max_transfer_days";
 
     public static readonly string[] All =
     [
         Weeks1To5DaysPerMonth, Week6HoursPerMonth, MainHolidayDays,
-        NoticeMonthsMainHoliday, NoticeMonthsOtherHoliday, MaxDebtDays,
+        NoticeMonthsMainHoliday, NoticeMonthsOtherHoliday, MaxDebtDays, MaxTransferDays,
     ];
 }
 

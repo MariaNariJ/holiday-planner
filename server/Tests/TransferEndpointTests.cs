@@ -10,6 +10,8 @@ public class TransferEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixtur
     // The user CreateAuthenticatedClient logs in as. Approving saves this id as decided_by.
     private static readonly Guid AccountingId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
+    // The test database has max_transfer_days = 0 (transfers turned off), so this also shows
+    // that an already approved transfer still counts after the rule is turned off.
     [Theory]
     [InlineData("approved", 37)]
     [InlineData("pending", 0)]

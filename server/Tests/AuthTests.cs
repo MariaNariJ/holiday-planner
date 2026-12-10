@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Api.Services;
 using Infrastructure.Entities;
 using Npgsql;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace Tests;
 
@@ -92,6 +93,16 @@ public class AuthTests : IClassFixture<ApiFixture>
         Assert.False(string.IsNullOrEmpty(result?.Token));
     }
 
+    [Fact]
+    public async Task Login_TokenContainsTheFullName()
+    {
+        var login = await LoginAsync(_testEmail, Password);
+
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(login.Token);
+
+        Assert.Equal("Test Employee", token.Claims.First(c => c.Type == "name").Value);
+    }
+    
     [Fact]
     public async Task Login_WithWrongPassword_ReturnsUnauthorized()
     {

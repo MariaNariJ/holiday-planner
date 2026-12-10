@@ -482,4 +482,5 @@ $RECYCLE.BIN/
 *.swp
 
 # Local environment secrets
-.envhttp-client.env.json
+.env
+http-client.env.json

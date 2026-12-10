@@ -1,7 +1,7 @@
 namespace Core;
 
 // Holiday earned in one month for the weeks 1–5 account.
-public record EarnedMonth(DateOnly Month, decimal Days, decimal Hours, DateOnly UsableFrom, DateOnly ExpiresOn);
+public record EarnedMonth(DateOnly Month, decimal Days, decimal Hours, DateOnly UsableFrom, DateOnly ExpiresOn,  bool IsTransfer = false);
 
 public static class EarnedWeeks1To5
 {

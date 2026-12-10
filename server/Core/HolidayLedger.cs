@@ -14,9 +14,11 @@ public static class HolidayLedger
         ScheduleHours schedule,
         IEnumerable<RuleValue> rules,
         IEnumerable<BookedHoliday> bookings,
-        ISet<DateOnly> publicHolidays)
+        ISet<DateOnly> publicHolidays,
+        IEnumerable<TransferredHoliday>? transfers = null)
     {
         var ruleList = rules.ToList();
+        var transferList = (transfers ?? []).ToList();
 
         // Only approved holiday is in the ledger, and only the days up to upTo.
         var taken = bookings
@@ -29,21 +31,26 @@ public static class HolidayLedger
         return new Ledger(
             ForAccount(upTo,
                 EarnedWeeks1To5.Earned(CountFrom(HolidayRuleKeys.Weeks1To5DaysPerMonth), upTo, schedule, ruleList),
-                taken.Where(b => b.Account == BalanceCalculator.Weeks1To5Account).ToList(), schedule, publicHolidays),
+                taken.Where(b => b.Account == BalanceCalculator.Weeks1To5Account).ToList(),
+                transferList.Where(t => t.Account == BalanceCalculator.Weeks1To5Account).ToList(),
+                schedule, publicHolidays),
             ForAccount(upTo,
                 EarnedWeek6.Earned(CountFrom(HolidayRuleKeys.Week6HoursPerMonth), upTo, schedule, ruleList),
-                taken.Where(b => b.Account == BalanceCalculator.Week6Account).ToList(), schedule, publicHolidays));
+                taken.Where(b => b.Account == BalanceCalculator.Week6Account).ToList(),
+                transferList.Where(t => t.Account == BalanceCalculator.Week6Account).ToList(),
+                schedule, publicHolidays));
     }
 
     private static List<LedgerMonth> ForAccount(
         DateOnly upTo,
         List<EarnedMonth> earned,
         List<BookedHoliday> taken,
+        List<TransferredHoliday> transfers,
         ScheduleHours schedule,
         ISet<DateOnly> publicHolidays)
     {
         // The same pots as the balance, so the two always agree.
-        var (pots, _, _) = BalanceCalculator.Allocate(earned, taken, schedule, publicHolidays);
+        var (pots, _, _) = BalanceCalculator.Allocate(earned, taken, transfers, schedule, publicHolidays);
         var daysTaken = BalanceCalculator.HolidayDays(taken, schedule, publicHolidays).ToList();
 
         var rows = new List<LedgerMonth>();
@@ -64,11 +71,15 @@ public static class HolidayLedger
             var earnedDays = earned.Where(e => e.Month == m).Sum(e => e.Days);
             var usedDays = daysTaken.Where(d => d.Day.Year == m.Year && d.Day.Month == m.Month).Sum(d => d.Days);
 
-            // What is still left in pots that expire at the end of this month.
-            var expiredDays = lastDay <= upTo
-                ? pots.Where(p => p.Earned.ExpiresOn == lastDay).Sum(p => p.Left)
-                : 0m;
+            // Pots that expire at the end of this month: what is still left expires,
+            // what was transferred moves on to next year instead.
+            var expiringNow = lastDay <= upTo
+                ? pots.Where(p => p.Earned.ExpiresOn == lastDay).ToList()
+                : [];
+            var expiredDays = expiringNow.Sum(p => p.Left);
+            var transferredDays = expiringNow.Sum(p => p.Transferred);
 
+            // Transferred days stay in the account (in the new pot), so they don't lower the balance.
             balanceDays += earnedDays - usedDays - expiredDays;
 
             // Days are turned into hours with the day length at the end of the month,
@@ -80,7 +91,7 @@ public static class HolidayLedger
                 earnedDays * dayLength,
                 usedDays * dayLength,
                 expiredDays * dayLength,
-                0m, // transferred: always 0 until #62
+                transferredDays * dayLength,
                 balanceDays * dayLength));
         }
 

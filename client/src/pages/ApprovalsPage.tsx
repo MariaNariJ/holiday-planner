@@ -2,6 +2,7 @@
 import { useOutletContext } from 'react-router-dom'
 import StatusBadge from '../components/StatusBadge'
 import CancellationRequests from '../components/CancellationRequests'
+import TransferRequests from '../components/TransferRequests'
 import type { LayoutContext } from '../components/Layout'
 import type { Approval } from '../types'
 import { api, toApproval } from '../api/client'
@@ -305,7 +306,12 @@ export default function ApprovalsPage() {
                 )}
             </section>
 
-            {tab === 'pending' && <CancellationRequests />}
+            {tab === 'pending' && (
+                <>
+                    <CancellationRequests />
+                    <TransferRequests />
+                </>
+            )}
         </>
     )
 }

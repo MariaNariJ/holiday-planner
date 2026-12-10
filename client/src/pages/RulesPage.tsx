@@ -14,6 +14,7 @@ const ruleInfo: Record<string, { label: string; unit: string }> = {
     notice_months_main_holiday: { label: 'Notice for main holiday', unit: 'months' },
     notice_months_other_holiday: { label: 'Notice for other holiday', unit: 'months' },
     max_debt_days: { label: 'Holiday debt allowed', unit: 'days' },
+    max_transfer_days: { label: 'Transfer to next year (weeks 1–5)', unit: 'days' },
 }
 const ruleKeys = Object.keys(ruleInfo)
 

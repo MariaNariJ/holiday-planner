@@ -1,3 +1,4 @@
+using Core;
 using Infrastructure;
 using Infrastructure.Entities;
 using LinqToDB;
@@ -34,7 +35,7 @@ public static class AdminSeeder
             Email = email,
             FullName = fullName,
             Role = "system_owner",
-            EmploymentStart = DateOnly.FromDateTime(DateTime.UtcNow)
+            EmploymentStart = DanishDate.Today
         };
 
         user.PasswordHash = passwordService.HashPassword(user, password);

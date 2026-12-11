@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Api.Dtos;
+using Core;
 using Npgsql;
 using Xunit;
 
@@ -16,7 +17,7 @@ public class TransferRequestTests(ApiFixture fixture) : IClassFixture<ApiFixture
 
     // The same "today" as the controller. The two deadlines depend on it, so the tests that reach
     // a deadline check the expected result for today's date.
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today => DanishDate.Today;
     private static bool Weeks1To5IsOpen => Today < new DateOnly(Today.Year, 12, 31);
     private static bool Week6IsOpen => Today < new DateOnly(Today.Year, 9, 30);
 

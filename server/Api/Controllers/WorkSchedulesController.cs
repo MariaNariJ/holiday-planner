@@ -6,6 +6,7 @@ using LinqToDB.Async;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Core;
 
 namespace Api.Controllers;
 
@@ -18,9 +19,6 @@ public class WorkSchedulesController(AppDataConnection db) : ControllerBase
     private const string SystemOwnerRole = "system_owner";
     // Who may read and change schedules
     private const string ScheduleRoles = "accounting," + SystemOwnerRole;
-    // "Today" must be the Danish date, because the server (Render) runs in UTC.
-    private static readonly TimeZoneInfo Denmark =
-        TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
 
     // GET api/users/{userId}/work-schedules   (newest period first)
     [HttpGet]
@@ -38,8 +36,7 @@ public class WorkSchedulesController(AppDataConnection db) : ControllerBase
             .Where(s => s.UserId == userId)
             .ToListAsync();
 
-        var today = DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+        var today = DanishDate.Today;
 
         return Ok(WorkScheduleHistory.Build(schedules, today));
     }
@@ -59,8 +56,7 @@ public class WorkSchedulesController(AppDataConnection db) : ControllerBase
             .Where(s => s.UserId == userId)
             .ToListAsync();
 
-        var today = DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+        var today = DanishDate.Today;
 
         return Ok(WorkScheduleHistory.Build(schedules, today));
     }
@@ -95,7 +91,7 @@ public class WorkSchedulesController(AppDataConnection db) : ControllerBase
 
         // Build the answer from the whole history, so validTo and isCurrent are correct.
         var all = await db.WorkSchedules.Where(s => s.UserId == userId).ToListAsync();
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+        var today = DanishDate.Today;
         var created = WorkScheduleHistory.Build(all, today).Single(p => p.Id == schedule.Id);
 
         return Created($"/api/users/{userId}/work-schedules", created);

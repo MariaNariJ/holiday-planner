@@ -1,5 +1,6 @@
 using Api.Dtos;
 using Api.Services;
+using Core;
 using Infrastructure;
 using Infrastructure.Entities;
 using LinqToDB;
@@ -15,8 +16,7 @@ namespace Api.Controllers;
 public class UsersController(AppDataConnection db, PasswordService passwordService) : ControllerBase
 {
     // "Today" must be the Danish date, because the server (Render) runs in UTC.
-    private static readonly TimeZoneInfo Denmark = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-    private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+    private static DateOnly Today => DanishDate.Today;
 
     // GET api/users   (everyone except the system owner, sorted by name)
     [HttpGet]

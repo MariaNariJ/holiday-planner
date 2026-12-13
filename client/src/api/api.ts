@@ -57,6 +57,11 @@ export interface LoginRequest {
   password?: string;
 }
 
+export interface ChangePasswordRequest {
+  currentPassword?: string;
+  newPassword?: string;
+}
+
 export interface BalanceDto {
   /** @format date */
   date?: string;
@@ -238,6 +243,29 @@ export interface TeamAbsenceDto {
   toDate: string;
   /** @minLength 1 */
   status: string;
+}
+
+export interface TransferRequestDto {
+  /** @format guid */
+  id?: string;
+  employeeName?: string;
+  account?: string;
+  /** @format decimal */
+  hours?: number;
+  /** @format date */
+  expiresOn?: string;
+  status?: string;
+  /** @format date-time */
+  createdAt?: string;
+  /** @format date-time */
+  decidedAt?: string | null;
+  decisionComment?: string | null;
+}
+
+export interface CreateTransferRequestDto {
+  account?: string;
+  /** @format decimal */
+  hours?: number;
 }
 
 export interface UserDto {
@@ -669,6 +697,25 @@ export class Api<
     /**
      * No description
      *
+     * @tags Auth
+     * @name AuthChangePassword
+     * @request POST:/api/auth/change-password
+     */
+    authChangePassword: (
+      data: ChangePasswordRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/api/auth/change-password`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
      * @tags Balance
      * @name BalanceGetMine
      * @request GET:/api/me/balance
@@ -1045,6 +1092,96 @@ export class Api<
         method: "GET",
         query: query,
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TransferRequests
+     * @name TransferRequestsMine
+     * @request GET:/api/transfer-requests/mine
+     */
+    transferRequestsMine: (params: RequestParams = {}) =>
+      this.request<TransferRequestDto[], any>({
+        path: `/api/transfer-requests/mine`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TransferRequests
+     * @name TransferRequestsCreate
+     * @request POST:/api/transfer-requests
+     */
+    transferRequestsCreate: (
+      data: CreateTransferRequestDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<TransferRequestDto, ProblemDetails>({
+        path: `/api/transfer-requests`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TransferRequests
+     * @name TransferRequestsList
+     * @request GET:/api/transfer-requests
+     */
+    transferRequestsList: (
+      query?: {
+        status?: string | null;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<TransferRequestDto[], any>({
+        path: `/api/transfer-requests`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TransferRequests
+     * @name TransferRequestsApprove
+     * @request POST:/api/transfer-requests/{id}/approve
+     */
+    transferRequestsApprove: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/transfer-requests/${id}/approve`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TransferRequests
+     * @name TransferRequestsDeny
+     * @request POST:/api/transfer-requests/{id}/deny
+     */
+    transferRequestsDeny: (
+      id: string,
+      data: DenyRequestDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/api/transfer-requests/${id}/deny`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         ...params,
       }),
 

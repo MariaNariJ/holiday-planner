@@ -2,6 +2,7 @@
 import BalanceCard from '../components/BalanceCard'
 import StatusBadge from '../components/StatusBadge'
 import NewRequestPanel from '../components/NewRequestPanel'
+import MyTransfers from '../components/MyTransfers'
 import type { AccountBalance, Balance, HolidayRequest } from '../types'
 import { accountLabel, formatDate, formatDateRange } from '../utils/format'
 import { loadMyBalance } from '../api/balance'
@@ -287,6 +288,8 @@ export default function MyHolidayPage() {
                     </div>
                 )}
             </section>
+
+            <MyTransfers />
 
             {isPanelOpen && (
                 <NewRequestPanel

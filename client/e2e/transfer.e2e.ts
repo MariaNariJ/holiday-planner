@@ -18,11 +18,12 @@ test('an employee sees the server message when a transfer is refused', async ({ 
     await expect(alert).not.toContainText('Could not send the request')
 })
 
-test('accounting sees transfer requests on the approvals page', async ({ page }) => {
+test('accounting can filter the requests page to transfers', async ({ page }) => {
     await login(page, 'accounting@test.dk')
 
-    await page.getByRole('link', { name: 'Absence requests' }).click()
+    await page.getByRole('link', { name: 'Requests' }).click()
+    await page.getByRole('button', { name: /Transfers/ }).click()
 
-    // The card's heading only
-    await expect(page.locator('summary', { hasText: 'Transfer requests' })).toBeVisible()
+    // The transfer list or its empty text
+    await expect(page.getByText(/Would expire|No transfer requests are waiting/).first()).toBeVisible()
 })

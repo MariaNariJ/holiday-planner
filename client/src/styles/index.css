@@ -97,7 +97,7 @@ h1 { font-size: 36px; font-weight: 800; }
   box-shadow: inset 3px 0 0 var(--rust);
 }
 
-/* Pending count next to Absence requests */
+/* Pending count next to Requests */
 .badge {
   min-width: 22px;
   padding: 1px 7px;

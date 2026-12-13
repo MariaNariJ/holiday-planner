@@ -1,4 +1,5 @@
 using System.Net;
+using Core;
 using Npgsql;
 
 namespace Tests;
@@ -110,7 +111,7 @@ public class CancellationRequestTests(ApiFixture fixture) : IClassFixture<ApiFix
     private async Task<Guid> InsertHolidayAsync(Guid userId, string status, int fromInDays)
     {
         var id = Guid.NewGuid();
-        var from = DateOnly.FromDateTime(DateTime.Today).AddDays(fromInDays);
+        var from = DanishDate.Today.AddDays(fromInDays);
 
         await using var conn = new NpgsqlConnection(fixture.ConnectionString);
         await conn.OpenAsync();
@@ -150,7 +151,7 @@ public class CancellationRequestTests(ApiFixture fixture) : IClassFixture<ApiFix
     }
 
     private async Task<long> CountCancellationsAsync(Guid holidayId)
-    {
+    { 
         await using var conn = new NpgsqlConnection(fixture.ConnectionString);
         await conn.OpenAsync();
         await using var cmd = conn.CreateCommand();

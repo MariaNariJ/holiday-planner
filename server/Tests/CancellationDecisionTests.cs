@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Api.Dtos;
+using Core;
 using Npgsql;
 
 namespace Tests;
@@ -151,7 +152,7 @@ public class CancellationDecisionTests(ApiFixture fixture) : IClassFixture<ApiFi
     private async Task<Guid> InsertHolidayAsync(string status, int fromInDays)
     {
         var id = Guid.NewGuid();
-        var from = DateOnly.FromDateTime(DateTime.Today).AddDays(fromInDays);
+        var from = DanishDate.Today.AddDays(fromInDays);
 
         await using var conn = new NpgsqlConnection(fixture.ConnectionString);
         await conn.OpenAsync();

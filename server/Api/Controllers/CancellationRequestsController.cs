@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Api.Dtos;
+using Core;
 using Infrastructure;
 using LinqToDB;
 using LinqToDB.Async;
@@ -99,7 +100,7 @@ public class CancellationRequestsController(AppDataConnection db) : ControllerBa
         if (newStatus == "approved")
         {
             // The holiday may have started since the request was sent. It can never be cancelled then.
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DanishDate.Today;
             if (holiday.Status != "approved" || holiday.FromDate <= today)
                 return Conflict("The holiday has started or is no longer approved, so it cannot be cancelled.");
         }

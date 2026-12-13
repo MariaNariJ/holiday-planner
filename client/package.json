@@ -13,6 +13,8 @@
     "generate-api": "swagger-typescript-api generate -p http://localhost:5228/swagger/v1/swagger.json -o ./src/api -n api.ts"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5"

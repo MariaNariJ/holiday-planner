@@ -99,7 +99,7 @@ What works in the app right now and which bug we know about
 ## Testing strategy
 ### Backend
 
-The server has 276 automated tests (xUnit). They run on every pull request in CI, and we only merge when all checks are green.
+The server has 333 automated tests (xUnit). They run on every pull request in CI, and we only merge when all checks are green.
 
 | Kind of test | What it covers | How it works |
 |---|---|---|

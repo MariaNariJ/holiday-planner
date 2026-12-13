@@ -23,6 +23,11 @@ export async function loadPendingCancellations(): Promise<CancellationRequest[]>
     return res.data.map(toCancellation)
 }
 
+export async function loadHandledCancellations(): Promise<CancellationRequest[]> {
+    const res = await api.api.cancellationRequestsGet({ status: 'handled' })
+    return res.data.map(toCancellation)
+}
+
 export async function approveCancellation(id: string): Promise<void> {
     await api.api.cancellationRequestsApprove(id)
 }

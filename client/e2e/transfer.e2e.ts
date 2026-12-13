@@ -23,5 +23,6 @@ test('accounting sees transfer requests on the approvals page', async ({ page })
 
     await page.getByRole('link', { name: 'Absence requests' }).click()
 
-    await expect(page.getByText('Transfer requests')).toBeVisible()
+    // The card's heading only
+    await expect(page.locator('summary', { hasText: 'Transfer requests' })).toBeVisible()
 })

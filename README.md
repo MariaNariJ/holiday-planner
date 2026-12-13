@@ -49,7 +49,54 @@ How to run the app step by step
 Explain the holiday rules from the Danish Holiday Act and the 6th holiday week and how our app follows them
 
 ## Authentication and authorization
-How users log in and what each role is allowed to do 
+
+### Logging in
+Users log in with their work email and password on the login page. The client sends them to `POST /api/auth/login`. Then the server looks up the user and checks the password against the stored hash (passwords never get stored in plain text). If it matches, the server returns a **JWT** (JSON Web Token). 
+The token is signed with a secret key (HMAC SHA-256) and is valid for 30 minutes. 
+It contains:
+
+| Claim | Used for |
+|---|---|
+| `sub` | The user's id, so the server knows who is calling |
+| `role` | `employee`, `accounting` or `system_owner` |
+| `name` | The full name shown in the sidebar |
+| `email` | Shown if there is no name |
+| `must_change_password` | Only on new accounts, see below |
+
+The client keeps the token in `sessionStorage` and sends it as `Authorization: Bearer <token>` with every request. When the user opens a page after the token has expired, the client removes the token and sends the user back to the login page. `sessionStorage` is cleared when the browser tab is closed, so closing the tab also logs the user out.
+### Roles
+| Role | Can do |
+|---|---|
+| **Employee** | See their own balance and month-by-month ledger, request holiday (whole or part of a day), cancel requests, ask to transfer unused holiday, see their work schedule and the team calendar |
+| **Accounting** | Approve or deny holiday, cancellation and transfer requests, see all employees, their schedules and ledgers, add work schedule periods, and see the holiday liability and the team calendar |
+| **System owner** | Create user accounts, see all employees and add work schedule periods, manage company days off and change the holiday rules |
+
+There can only be **one accountant and one system owner**. A unique index in the database enforces this. If the system owner tries to create a second accountant, the API returns a clear 409 error instead of crashing. The system owner account is created automatically when the server starts, and the API cannot create another one.
+
+### How access is checked
+Access is checked **on the server**. Every endpoint except logging in and the database health check (`/api/health/db`) requires a token, and most also check the role with `[Authorize(Roles = "...")]`:
+
+- No token or an expired token -> **401 Unauthorized**
+- A valid token but the wrong role -> **403 Forbidden**
+
+The client also hides links and pages that a role can not use (`RequireRole` sends the user to their own start page), this is there only for a nicer experience. Even if someone calls the API directly, the server refuses.
+
+### Choosing your own password at first login
+The system owner creates new accounts with a **temporary password**. After a user's first log in the user must replace it with their own password before they can use the app.
+
+1. New accounts are saved with `must_change_password = true`.
+2. When that user logs in, the token gets a `must_change_password` claim.
+3. The client then sends them to a **Choose your password** page instead of their start page.
+4. On the server, a middleware in `Program.cs` refuses **every request except `/api/auth`** with 403 while the claim is there, so the lock cannot be skipped by calling the API directly.
+5. `POST /api/auth/change-password` checks the current password, that the new one has at least 12 characters and that it is different from the temporary one. It then saves the new password, sets the flag to false and returns a **new token without the claim**, so that the user is let in straight away.
+
+Existing users and the system owner are not affected, because the column defaults to `false`.
+
+### Tests
+- `AuthorizationTests`: the approvals endpoint with each kind of caller: no token gives 401, an employee and the system owner get 403, and accounting gets 200. This shows the difference between "not logged in" and "logged in with the wrong role".
+- `AuthTests`: logging in with a right and wrong password, the name in the token, that new users are blocked everywhere except `/api/auth`, the three ways a new password can be refused, and that changing it unlocks the user and the old password stops working.
+- `UsersEndpointTests`: only the system owner can create users (401 without a token, 403 for other roles), an account created by the system owner must change its password, a second accountant gives 409, and a system owner cannot be created through the API.
+- `auth.test.ts` (client): reading the role, name and `must_change_password` from the token, and that an expired or broken token logs the user out.
 
 ## Current state
 What works in the app right now and which bug we know about

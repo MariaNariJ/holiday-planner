@@ -1,10 +1,11 @@
-﻿import { useEffect, useState, type FormEvent } from 'react'
+﻿import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import StatusBadge from './StatusBadge'
 import { loadMyTransfers, requestTransfer, type TransferRequest } from '../api/transfers'
 import { readServerErrors } from '../api/client'
 import { accountLabel, formatDate } from '../utils/format'
 import type { Account } from '../types'
 import approvals from '../styles/ApprovalsPage.module.css'
+import page from '../styles/MyHolidayPage.module.css'
 import styles from '../styles/MyTransfers.module.css'
 
 export default function MyTransfers() {
@@ -13,6 +14,8 @@ export default function MyTransfers() {
     const [hours, setHours] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [isSending, setIsSending] = useState(false)
+    // Row with open details
+    const [openId, setOpenId] = useState<string | null>(null)
 
     const pendingCount = items.filter((t) => t.status === 'pending').length
 
@@ -93,27 +96,58 @@ export default function MyTransfers() {
                 {items.length === 0 ? (
                     <p className={approvals.empty}>You have not asked to transfer any holiday.</p>
                 ) : (
-                    <div className={approvals.tableWrap}>
-                        <table className={approvals.table}>
+                    <div className={page.tableWrap}>
+                        <table className={page.table}>
                             <thead>
                             <tr>
                                 <th scope="col">Type</th>
                                 <th scope="col">Hours</th>
                                 <th scope="col">Would expire</th>
                                 <th scope="col">Status</th>
+                                <th scope="col" className={page.colDetails}>
+                                    <span className={page.srOnly}>Details</span>
+                                </th>
                             </tr>
                             </thead>
                             <tbody>
                             {items.map((t) => (
-                                <tr key={t.id}>
-                                    <td>{accountLabel[t.account]}</td>
-                                    <td>{t.hours.toFixed(2)} h</td>
-                                    <td>{formatDate(t.expiresOn)}</td>
-                                    <td>
-                                        <StatusBadge status={t.status} />
-                                        {t.decisionComment && <span className={styles.reason}>{t.decisionComment}</span>}
-                                    </td>
-                                </tr>
+                                <Fragment key={t.id}>
+                                    <tr>
+                                        <td>{accountLabel[t.account]}</td>
+                                        <td>{t.hours.toFixed(2)} h</td>
+                                        <td>{formatDate(t.expiresOn)}</td>
+                                        <td><StatusBadge status={t.status} /></td>
+                                        <td>
+                                            {t.decisionComment && (
+                                                <button
+                                                    type="button"
+                                                    className={page.detailsButton}
+                                                    aria-expanded={openId === t.id}
+                                                    aria-label={openId === t.id ? 'Hide details' : 'Show details'}
+                                                    onClick={() => setOpenId(openId === t.id ? null : t.id)}
+                                                >
+                                                    <svg className={page.chevron} viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M6 9l6 6 6-6" />
+                                                    </svg>
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+
+                                    {/* Reason for denying */}
+                                    {openId === t.id && (
+                                        <tr className={page.detailsRow}>
+                                            <td colSpan={5}>
+                                                <div className={page.details}>
+                                                    <div className={page.reasonBox}>
+                                                        <p className={page.boxLabel}>Reason for denying</p>
+                                                        <p className={page.boxText}>{t.decisionComment}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </Fragment>
                             ))}
                             </tbody>
                         </table>

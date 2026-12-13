@@ -27,11 +27,3 @@
     color: var(--navy);
     background: #fff;
 }
-
-/* Deny reason */
-.reason {
-    display: block;
-    margin-top: 0.35rem;
-    font-size: 0.85rem;
-    color: var(--muted);
-}

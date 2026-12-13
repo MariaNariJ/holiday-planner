@@ -75,7 +75,7 @@ export default function TransferRequests() {
                                 <th scope="col">Employee</th>
                                 <th scope="col">Type</th>
                                 <th scope="col">Hours</th>
-                                <th scope="col">Expires</th>
+                                <th scope="col">Would expire</th>
                                 <th scope="col">Decision</th>
                             </tr>
                             </thead>

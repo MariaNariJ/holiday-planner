@@ -111,7 +111,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
 
         var errors = HolidayRules.Validate(
             input.Account, input.FromDate, input.ToDate,
-            days, check, DateOnly.FromDateTime(DateTime.Today));
+            days, check, DanishDate.Today);
 
         if (errors.Count > 0)
             return BadRequest(new { errors });
@@ -179,7 +179,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
             return BadRequest("Only approved holidays can be cancelled with a cancellation request.");
 
         // A holiday that starts today has started.
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DanishDate.Today;
         if (request.FromDate <= today)
             return BadRequest("A holiday that has started cannot be cancelled.");
 

@@ -11,8 +11,7 @@ namespace Api.Controllers;
 [Authorize]
 public class BalanceController(BalanceService balances) : ControllerBase
 {
-    private static readonly TimeZoneInfo Danish = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-    private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTime.UtcNow, Danish));
+    private static DateOnly Today => DanishDate.Today;
 
     private Guid CurrentUserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
                                              ?? throw new UnauthorizedAccessException("User ID missing from JWT."));

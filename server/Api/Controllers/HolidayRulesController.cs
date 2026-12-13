@@ -16,8 +16,7 @@ namespace Api.Controllers;
 public class HolidayRulesController(AppDataConnection db) : ControllerBase
 {
     // "Today" must be the Danish date, because the server (Render) runs in UTC.
-    private static readonly TimeZoneInfo Denmark = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-    private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Denmark));
+    private static DateOnly Today => DanishDate.Today;
 
     // GET api/holiday-rules   (every value of every rule, grouped by rule, newest first)
     [HttpGet]

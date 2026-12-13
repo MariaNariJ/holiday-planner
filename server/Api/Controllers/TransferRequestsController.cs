@@ -44,7 +44,7 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
     public async Task<ActionResult<TransferRequestDto>> Create(CreateTransferRequestDto dto)
     {
         var userId = CurrentUserId;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DanishDate.Today;
 
         if (dto.Account != BalanceCalculator.Weeks1To5Account && dto.Account != BalanceCalculator.Week6Account)
             return BadRequest("Account must be 'weeks_1_5' or 'week_6'.");

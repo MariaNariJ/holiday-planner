@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Api.Dtos;
+using Core;
 using Npgsql;
 using Xunit;
 
@@ -96,9 +97,8 @@ public class LiabilityEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixtu
         Assert.Equal(new DateOnly(2026, 9, 30), earlier!.Date);
         Assert.True(Weeks1To5Hours(later!, id) > Weeks1To5Hours(earlier, id));
 
-        // Danish today can be a day away from UTC today.
-        var utcToday = DateOnly.FromDateTime(DateTime.UtcNow);
-        Assert.InRange(today!.Date, utcToday.AddDays(-1), utcToday.AddDays(1));
+        // Without a date, the liability is for today in Denmark
+        Assert.Equal(DanishDate.Today, today!.Date);
     }
 
     [Fact]

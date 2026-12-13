@@ -61,13 +61,53 @@ What works in the app right now and which bug we know about
 How we tested and why we chose this approach
 
 ## Way of working
-How we worked and why we chose this approach
+For mangaging this exam project we planned and tracked it on a GitHub Project board, it's linked to the repository's issues and pull requests. 
+This approach helped us to see the overall progress and who was working on what.
+
+### From userstory to merged code
+1. **User story** – each feature from the case starts as a user story issue, with acceptance criteria.
+2. **Sub-issues** – the story is split into smaller tasks (for example backend and frontend). The story card shows how many sub-issues are done as a progress bar.
+3. **Branch** – each task gets its own branch from `main`.
+4. **Pull request** – the pull request links to the issue with "Closes #n", "Part of #n" or "Related to #n".
+5. **Review** – another team member tests the branch locally and reviews the code. If everything works, the reviewer approves the pull request. If not, they leave comments, and the author fixes them before merging. Our team rule was that no pull request is merged without approval from at least one teammate.
+6. **Checks** – GitHub Actions runs the server, client and E2E tests. We only merge when all checks are green.
+7. **Merge** – the issue closes automatically and the card moves to Done.
+
+### The board
+
+| Column | Meaning |
+|---|---|
+| Backlog | Not started yet |
+| Ready | Planned and ready to be picked up |
+| In progress | Someone is working on it |
+| In review | A pull request is waiting for review |
+| Done | Merged into `main` |
+| Future work | Good ideas we chose not to build now (see [Further work](#further-work)) |
+
+The board mixes user stories and their sub-issues, which at times made it hard to read. We therefore also used a **Stories** view that shows only the user stories and their progress bars, so we could quickly see how far each feature was.
+Workflows moved cards automatically, for example to Done when an issue was closed. This only worked for items that were added to the project, so we had to remember to add each pull request to the board. When we forgot, we moved the card by hand.
+
+### Communication
+
+We used Discord for day-to-day communication: agreeing on who takes which task, asking questions about the case and the holiday rules, and telling each other when a pull request was ready for review.
+In the beginning, much of the review feedback was also given on Discord. Later we moved it into the pull requests on GitHub, so the comments are kept together with the code and can easier be found again. 
+
 ### GitHub Project board halfway: 
 (23 November 2026)
 
 ![Project board halfway](docs/images/board-halfway.png)
-### GitHub Project Board final:
-screenshot
+The **Stories** view on the same day shows how far each user story was:
+
+![Stories view halfway](docs/images/stories-halfway.png)
+
+### GitHub Project board final:
+screenshot (todo)
+
+### Progress over time
+
+We did not use this chart to plan, but it shows that the total kept growing as we split stories into new sub-issues.
+
+Todo: Screenshort burn-up chart from Insights (take it on hand-in day)
 
 ## Sustainability 
 How we measured and improved the performance of our application with Lighthouse

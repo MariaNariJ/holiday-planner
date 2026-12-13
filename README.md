@@ -40,7 +40,46 @@ The system runs on Render's free plan. If no one has used it for a while, it goe
 | System owner | ...      | ...      |
 
 ## Tech stack and architecture
-Describe the technologies we used and how the project is structed
+
+### Backend
+
+| Area | Technology | What it does |
+|---|---|---|
+| API | ASP.NET Core Web API on .NET 10 | The server application |
+| API documentation | Swagger (NSwag) | Living documentation of every endpoint |
+| Database | PostgreSQL 17 | Stores everything. The schema lives in `db/schema.sql` |
+| Data access | linq2db and Npgsql | Talks to the database |
+| Login | JWT | Controllers use `[Authorize]`. Restricted endpoints are limited to accounting and system owner |
+
+### How the solution is structured
+
+The server is four projects:
+
+| Project | Responsibility |
+|---|---|
+| `Api` | Controllers, DTOs and services. Takes requests, checks who is calling and returns responses. |
+| `Core` | The holiday rules as plain calculation code. It knows nothing about the database or the web. |
+| `Infrastructure` | Database entities and database access. |
+| `Tests` | Unit tests for `Core` and endpoint tests for `Api`. |
+
+We kept the rules in `Core` on purpose. They are the hardest and most important part of the app, so they should be easy to read and easy to test without a database. A service in `Api` loads what a calculation needs and hands it to `Core`. Because every screen uses the same calculation, the balance, the ledger and the liability overview always agree.
+
+```mermaid
+flowchart LR
+    Client[React client] --> Api
+    Api --> Core
+    Api --> Infrastructure
+    Infrastructure --> DB[(PostgreSQL)]
+```
+
+### Running and hosting
+
+| Where | How |
+|---|---|
+| Development | PostgreSQL runs in Docker Compose. The schema is applied the first time the database volume is created. |
+| Production | The API and client are deployed on Render, which redeploys when something is merged into `main`. The database is on Neon. |
+| Schema changes | Run manually on Neon before the pull request is merged. |
+| CI | GitHub Actions runs the client, end-to-end and server checks on every pull request. |
 
 ## How to run the project
 How to run the app step by step 

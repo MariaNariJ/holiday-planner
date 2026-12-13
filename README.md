@@ -97,7 +97,18 @@ What works in the app right now and which bug we know about
 ### Known bugs:
 
 ## Testing strategy
-How we tested and why we chose this approach
+### Backend
+
+The server has 276 automated tests (xUnit). They run on every pull request in CI, and we only merge when all checks are green.
+
+| Kind of test | What it covers | How it works |
+|---|---|---|
+| Unit tests | The holiday rules: earned days, the 6th week, expiry, part-day requests and the ledger | The rules are plain functions in the `Core` project, so they are tested without a database. Each rule has its own tests with fixed dates and small, checkable numbers, for example one month of full-time work earns 2.08 days, which is 15.39 hours |
+| Integration tests | Every endpoint | Tested through the real API against a real PostgreSQL database, started automatically with Testcontainers from the same `schema.sql` we use in development. Every test class gets its own database, so tests cannot affect each other |
+| Authorization tests | Restricted endpoints | Tested with a logged-in employee, the accountant and the system owner. We check that an employee gets 403 and a missing token gets 401 |
+| Stable dates | All tests that depend on dates | Tests use fixed or far-future dates, or insert data straight into the database, so they do not break when the calendar moves on or when the notice rules in "create request" change |
+
+**Why we chose this approach.** The holiday rules are the risky part of the app, so we kept them in `Core` where they are easy to test without a database. For the endpoints we used a real database instead of mocking it, because the SQL, the constraints and the authorization are the things that actually go wrong.
 
 ## Way of working
 For mangaging this exam project we planned and tracked it on a GitHub Project board, it's linked to the repository's issues and pull requests. 

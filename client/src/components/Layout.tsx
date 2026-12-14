@@ -63,9 +63,9 @@ export default function Layout() {
                     {isAccounting && (
                         <NavLink
                             to="/approvals"
-                            aria-label={pendingCount ? `Absence requests, ${pendingCount} pending` : undefined}
+                            aria-label={pendingCount ? `Requests, ${pendingCount} pending` : undefined}
                         >
-                            Absence requests
+                            Requests
                             {/* Badge only when something is waiting */}
                             {pendingCount ? <span className="badge">{pendingCount}</span> : null}
                         </NavLink>

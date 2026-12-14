@@ -343,3 +343,10 @@
     font-size: 13px;
     color: var(--muted);
 }
+
+/* Count on a filter button, same as the sidebar badge */
+.chipCount {
+    margin-left: 0.5rem;
+    background: var(--rust);
+    color: #fff;
+}

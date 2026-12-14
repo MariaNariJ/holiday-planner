@@ -1,33 +1,43 @@
 ﻿import { Fragment, useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
-import type { LayoutContext } from './Layout'
-import { approveTransfer, denyTransfer, loadPendingTransfers, type TransferRequest } from '../api/transfers'
+import StatusBadge from './StatusBadge'
+import { approveTransfer, denyTransfer, loadHandledTransfers, loadPendingTransfers, type TransferRequest } from '../api/transfers'
 import { readServerErrors } from '../api/client'
 import { accountLabel, formatDate } from '../utils/format'
 import styles from '../styles/ApprovalsPage.module.css'
 
-export default function TransferRequests() {
+type Props = {
+    status: 'pending' | 'handled'
+    onDecided: () => void
+}
+
+export default function TransferRequests({ status, onDecided }: Props) {
     const [items, setItems] = useState<TransferRequest[]>([])
+    const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [busyId, setBusyId] = useState<string | null>(null)
     const [denyingId, setDenyingId] = useState<string | null>(null)
     const [reason, setReason] = useState('')
-    // Count in sidebar
-    const { refreshPendingCount } = useOutletContext<LayoutContext>()
 
+    const isPending = status === 'pending'
+
+    // Load the list for the tab
     useEffect(() => {
         let ignore = false
-        loadPendingTransfers()
+        const load = isPending ? loadPendingTransfers : loadHandledTransfers
+        load()
             .then((list) => {
                 if (!ignore) setItems(list)
             })
             .catch(() => {
                 if (!ignore) setError('Could not load transfer requests. Try again later.')
             })
+            .finally(() => {
+                if (!ignore) setIsLoading(false)
+            })
         return () => {
             ignore = true
         }
-    }, [])
+    }, [isPending])
 
     async function decide(id: string, approve: boolean) {
         setBusyId(id)
@@ -39,7 +49,7 @@ export default function TransferRequests() {
             setItems((prev) => prev.filter((t) => t.id !== id))
             setDenyingId(null)
             setReason('')
-            refreshPendingCount()
+            onDecided()
         } catch (e) {
             setError(readServerErrors(e).join(' '))
         } finally {
@@ -47,47 +57,42 @@ export default function TransferRequests() {
         }
     }
 
+    const columnCount = isPending ? 5 : 6
+
     return (
-        <details className={styles.cancellations}>
-            <summary>
-                <span className={styles.sectionTitle}>
-                    Transfer requests
-                    {items.length > 0 && <span className={styles.count}>{items.length}</span>}
-                </span>
-                <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6 9l6 6 6-6" />
-                </svg>
-            </summary>
+        <section className={styles.section}>
+            {error && <p className={styles.error} role="alert">{error}</p>}
 
-            <div className={styles.cancellationsBody}>
-                <p className={styles.sectionLead}>Approving moves the hours to next year. Denying leaves them as they are.</p>
-                {error && <p className={styles.error} role="alert">{error}</p>}
-
-                {items.length === 0 && !error && (
-                    <p className={styles.empty}>No transfer requests.</p>
-                )}
-
-                {items.length > 0 && (
-                    <div className={styles.tableWrap}>
-                        <table className={styles.table}>
-                            <thead>
-                            <tr>
-                                <th scope="col">Employee</th>
-                                <th scope="col">Type</th>
-                                <th scope="col">Hours</th>
-                                <th scope="col">Would expire</th>
-                                <th scope="col">Decision</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {items.map((t) => (
-                                <Fragment key={t.id}>
-                                    <tr>
-                                        <td className={styles.name}>{t.employeeName}</td>
-                                        <td>{accountLabel[t.account]}</td>
-                                        <td>{t.hours.toFixed(2)} h</td>
-                                        <td>{formatDate(t.expiresOn)}</td>
-                                        <td>
+            {isLoading ? (
+                <p className={styles.empty}>Loading…</p>
+            ) : items.length === 0 ? (
+                <p className={styles.empty}>
+                    {isPending ? 'No transfer requests are waiting.' : 'No transfer requests have been handled yet.'}
+                </p>
+            ) : (
+                <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                        <thead>
+                        <tr>
+                            <th scope="col">Employee</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Hours</th>
+                            <th scope="col">Would expire</th>
+                            {!isPending && <th scope="col">Decided</th>}
+                            <th scope="col">{isPending ? 'Decision' : 'Status'}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {items.map((t) => (
+                            <Fragment key={t.id}>
+                                <tr>
+                                    <td className={styles.name}>{t.employeeName}</td>
+                                    <td>{accountLabel[t.account]}</td>
+                                    <td>{t.hours.toFixed(2)} h</td>
+                                    <td>{formatDate(t.expiresOn)}</td>
+                                    {!isPending && <td>{t.decidedAt ? formatDate(t.decidedAt) : '–'}</td>}
+                                    <td>
+                                        {isPending ? (
                                             <div className={styles.actions}>
                                                 <button
                                                     type="button"
@@ -110,53 +115,68 @@ export default function TransferRequests() {
                                                     Deny
                                                 </button>
                                             </div>
+                                        ) : (
+                                            <StatusBadge status={t.status} />
+                                        )}
+                                    </td>
+                                </tr>
+
+                                {/* Deny form */}
+                                {isPending && denyingId === t.id && (
+                                    <tr className={styles.detailsRow}>
+                                        <td colSpan={columnCount}>
+                                            <form
+                                                className={styles.reasonBox}
+                                                onSubmit={(e) => {
+                                                    e.preventDefault()
+                                                    decide(t.id, false)
+                                                }}
+                                            >
+                                                <label className={styles.boxLabel} htmlFor={`transfer-reason-${t.id}`}>
+                                                    Reason for denying (optional)
+                                                </label>
+                                                <textarea
+                                                    id={`transfer-reason-${t.id}`}
+                                                    className={styles.denyInput}
+                                                    value={reason}
+                                                    maxLength={500}
+                                                    rows={3}
+                                                    onChange={(e) => setReason(e.target.value)}
+                                                    autoFocus
+                                                />
+                                                <p className={styles.denyHint}>
+                                                    {reason.length} / 500 · {t.employeeName} will see this reason.
+                                                </p>
+                                                <div className={styles.actions}>
+                                                    <button type="submit" className={styles.denyConfirm} disabled={busyId === t.id}>
+                                                        {busyId === t.id ? 'Denying…' : 'Deny transfer'}
+                                                    </button>
+                                                    <button type="button" className={styles.cancelDeny} onClick={() => setDenyingId(null)}>
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </form>
                                         </td>
                                     </tr>
+                                )}
 
-                                    {denyingId === t.id && (
-                                        <tr className={styles.detailsRow}>
-                                            <td colSpan={5}>
-                                                <form
-                                                    className={styles.reasonBox}
-                                                    onSubmit={(e) => {
-                                                        e.preventDefault()
-                                                        decide(t.id, false)
-                                                    }}
-                                                >
-                                                    <label className={styles.boxLabel} htmlFor={`transfer-reason-${t.id}`}>
-                                                        Reason for denying (optional)
-                                                    </label>
-                                                    <textarea
-                                                        id={`transfer-reason-${t.id}`}
-                                                        className={styles.denyInput}
-                                                        value={reason}
-                                                        maxLength={500}
-                                                        rows={3}
-                                                        onChange={(e) => setReason(e.target.value)}
-                                                        autoFocus
-                                                    />
-                                                    <p className={styles.denyHint}>
-                                                        {reason.length} / 500 · {t.employeeName} will see this reason.
-                                                    </p>
-                                                    <div className={styles.actions}>
-                                                        <button type="submit" className={styles.denyConfirm} disabled={busyId === t.id}>
-                                                            {busyId === t.id ? 'Denying…' : 'Deny transfer'}
-                                                        </button>
-                                                        <button type="button" className={styles.cancelDeny} onClick={() => setDenyingId(null)}>
-                                                            Cancel
-                                                        </button>
-                                                    </div>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    )}
-                                </Fragment>
-                            ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-        </details>
+                                {/* Reason after a deny */}
+                                {!isPending && t.decisionComment && (
+                                    <tr className={styles.detailsRow}>
+                                        <td colSpan={columnCount}>
+                                            <div className={styles.reasonBox}>
+                                                <p className={styles.boxLabel}>Reason for denying</p>
+                                                <p className={styles.boxText}>{t.decisionComment}</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
+                            </Fragment>
+                        ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </section>
     )
 }

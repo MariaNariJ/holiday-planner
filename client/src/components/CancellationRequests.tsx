@@ -1,33 +1,43 @@
 ﻿import { Fragment, useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
-import type { LayoutContext } from './Layout'
-import { approveCancellation, denyCancellation, loadPendingCancellations } from '../api/cancellations'
+import StatusBadge from './StatusBadge'
+import { approveCancellation, denyCancellation, loadHandledCancellations, loadPendingCancellations } from '../api/cancellations'
 import type { CancellationRequest } from '../types'
-import { accountLabel, formatDateRange } from '../utils/format'
+import { accountLabel, formatDate, formatDateRange } from '../utils/format'
 import styles from '../styles/ApprovalsPage.module.css'
 
-export default function CancellationRequests() {
+type Props = {
+    status: 'pending' | 'handled'
+    onDecided: () => void
+}
+
+export default function CancellationRequests({ status, onDecided }: Props) {
     const [items, setItems] = useState<CancellationRequest[]>([])
+    const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [busyId, setBusyId] = useState<string | null>(null)
     const [denyingId, setDenyingId] = useState<string | null>(null)
     const [reason, setReason] = useState('')
-    // Count in sidebar
-    const { refreshPendingCount } = useOutletContext<LayoutContext>()
 
+    const isPending = status === 'pending'
+
+    // Load the list for the tab
     useEffect(() => {
         let ignore = false
-        loadPendingCancellations()
+        const load = isPending ? loadPendingCancellations : loadHandledCancellations
+        load()
             .then((list) => {
                 if (!ignore) setItems(list)
             })
             .catch(() => {
                 if (!ignore) setError('Could not load cancellation requests. Try again later.')
             })
+            .finally(() => {
+                if (!ignore) setIsLoading(false)
+            })
         return () => {
             ignore = true
         }
-    }, [])
+    }, [isPending])
 
     async function decide(id: string, approve: boolean) {
         setBusyId(id)
@@ -42,30 +52,26 @@ export default function CancellationRequests() {
             setBusyId(null)
             setDenyingId(null)
             setReason('')
-            refreshPendingCount()
+            onDecided()
         }
     }
+
+    const columnCount = isPending ? 5 : 6
+
     return (
-        <details className={styles.cancellations}>
-            <summary>
-                <span className={styles.sectionTitle}>
-                    Cancellation requests
-                    {items.length > 0 && <span className={styles.count}>{items.length}</span>}
-                </span>
-                <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6 9l6 6 6-6" />
-                </svg>
-            </summary>
-
-            <div className={styles.cancellationsBody}>
+        <section className={styles.section}>
+            {isPending && (
                 <p className={styles.sectionLead}>Approving cancels the holiday. Denying keeps it approved.</p>
-                {error && <p className={styles.error} role="alert">{error}</p>}
-
-            {items.length === 0 && !error && (
-                <p className={styles.empty}>No cancellation requests.</p>
             )}
+            {error && <p className={styles.error} role="alert">{error}</p>}
 
-            {items.length > 0 && (
+            {isLoading ? (
+                <p className={styles.empty}>Loading…</p>
+            ) : items.length === 0 ? (
+                <p className={styles.empty}>
+                    {isPending ? 'No cancellation requests are waiting.' : 'No cancellation requests have been handled yet.'}
+                </p>
+            ) : (
                 <div className={styles.tableWrap}>
                     <table className={styles.table}>
                         <thead>
@@ -74,7 +80,8 @@ export default function CancellationRequests() {
                             <th scope="col">Dates</th>
                             <th scope="col">Type</th>
                             <th scope="col">Hours</th>
-                            <th scope="col">Decision</th>
+                            {!isPending && <th scope="col">Decided</th>}
+                            <th scope="col">{isPending ? 'Decision' : 'Status'}</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -85,35 +92,41 @@ export default function CancellationRequests() {
                                     <td>{formatDateRange(c.fromDate, c.toDate)}</td>
                                     <td>{accountLabel[c.account]}</td>
                                     <td>{c.hours.toFixed(2)} h</td>
+                                    {!isPending && <td>{c.decidedAt ? formatDate(c.decidedAt) : '–'}</td>}
                                     <td>
-                                        <div className={styles.actions}>
-                                            <button
-                                                type="button"
-                                                className={styles.approve}
-                                                disabled={busyId === c.id}
-                                                onClick={() => decide(c.id, true)}
-                                            >
-                                                Approve
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className={denyingId === c.id ? styles.denyActive : styles.deny}
-                                                disabled={busyId === c.id}
-                                                aria-expanded={denyingId === c.id}
-                                                onClick={() => {
-                                                    setDenyingId(denyingId === c.id ? null : c.id)
-                                                    setReason('')
-                                                }}
-                                            >
-                                                Deny
-                                            </button>
-                                        </div>
+                                        {isPending ? (
+                                            <div className={styles.actions}>
+                                                <button
+                                                    type="button"
+                                                    className={styles.approve}
+                                                    disabled={busyId === c.id}
+                                                    onClick={() => decide(c.id, true)}
+                                                >
+                                                    Approve
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className={denyingId === c.id ? styles.denyActive : styles.deny}
+                                                    disabled={busyId === c.id}
+                                                    aria-expanded={denyingId === c.id}
+                                                    onClick={() => {
+                                                        setDenyingId(denyingId === c.id ? null : c.id)
+                                                        setReason('')
+                                                    }}
+                                                >
+                                                    Deny
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <StatusBadge status={c.status} />
+                                        )}
                                     </td>
                                 </tr>
 
-                                {denyingId === c.id && (
+                                {/* Deny form */}
+                                {isPending && denyingId === c.id && (
                                     <tr className={styles.detailsRow}>
-                                        <td colSpan={5}>
+                                        <td colSpan={columnCount}>
                                             <form
                                                 className={styles.reasonBox}
                                                 onSubmit={(e) => {
@@ -148,13 +161,24 @@ export default function CancellationRequests() {
                                         </td>
                                     </tr>
                                 )}
+
+                                {/* Reason after a deny */}
+                                {!isPending && c.decisionComment && (
+                                    <tr className={styles.detailsRow}>
+                                        <td colSpan={columnCount}>
+                                            <div className={styles.reasonBox}>
+                                                <p className={styles.boxLabel}>Reason for denying</p>
+                                                <p className={styles.boxText}>{c.decisionComment}</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
                             </Fragment>
                         ))}
                         </tbody>
                     </table>
                 </div>
             )}
-            </div>
-        </details>
+        </section>
     )
 }

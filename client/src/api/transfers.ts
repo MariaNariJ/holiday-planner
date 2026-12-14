@@ -32,6 +32,10 @@ export async function loadPendingTransfers() {
     return res.data as TransferRequest[]
 }
 
+export async function loadHandledTransfers() {
+    const res = await api.api.transferRequestsList({ status: 'handled' })
+    return res.data as TransferRequest[]
+}
 export async function approveTransfer(id: string) {
     await api.api.transferRequestsApprove(id).catch(readTextError)
 }

@@ -115,14 +115,15 @@ For mangaging this exam project we planned and tracked it on a GitHub Project bo
 This approach helped us to see the overall progress and who was working on what.
 
 ### From userstory to merged code
-1. **User story**: each feature from the case starts as a user story issue, with acceptance criteria.
-2. **Sub-issues**: the story is split into smaller tasks (for example backend and frontend). The story card shows how many sub-issues are done as a progress bar.
-3. **Branch**: each task gets its own branch from `main`.
-4. **Pull request**: the pull request links to the issue with "Closes #n", "Part of #n" or "Related to #n".
-5. **Review**: another team member tests the branch locally and reviews the code. If everything works, the reviewer approves the pull request. If not, they leave comments, and the author fixes them before merging. Our team rule was that no pull request is merged without approval from at least one teammate.
+1. **User story**: Each feature from the case starts as a user story issue, with acceptance criteria.
+2. **Sub-issues**: The story is split into smaller tasks (for example backend and frontend). The story card shows how many sub-issues are done as a progress bar.
+3. **Branch**: Each task gets its own branch from `main`.
+4. **Pull request**: The pull request links to the issue with "Closes #n", "Part of #n" or "Related to #n".
+5. **Review**: Another team member tests the branch locally and reviews the code. If everything works, the reviewer approves the pull request. If not, they leave comments, and the author fixes them before merging. Our team rule was that no pull request is merged without approval from at least one teammate.
 6. **Checks**: GitHub Actions runs the server, client and E2E tests. We only merge when all checks are green.
-7. **Merge**: the issue closes automatically and the card moves to Done.
+7. **Merge**: The issue closes automatically and the card moves to Done.
 
+We decided to keep all the branches after merging instead of deleting them. Together with the pull requests, they show how the project was built and which work belong to which issue. 
 ### The board
 
 | Column | Meaning |
@@ -160,52 +161,61 @@ We did not use this chart to plan, but it shows that the total kept growing as w
 Todo: Screenshort burn-up chart from Insights (take it on hand-in day)
 
 ## Sustainability 
-How we measured and improved the performance of our application with Lighthouse
+We improved our website's performance by making it faster and reducing the amount of data it uses, which also helps reduce energy use. We used Lighthouse to compare the website before and after our improvements. 
+
 ### Lighthouse before:
 (23 November 2026)
 
-Measured on the deployed client, desktop.
-
-| Page | Performance | Accessibility | Best practices | SEO |
-|---|---|---|---|---|
-| My holiday | 100 | 100 | 96 | 90 |
-| Absence requests | 100 | 100 | 96 | 90 |
+We measured the scores on the deployed client, desktop, for both pages 'My holiday'
+and 'Requets', both pages gave the same scores. 
 
 ![Lighthouse before, My holiday](docs/images/lighthouse-before-my-holiday.png)
 
-Two things kept the scores below 100:
+What kept the scores below 100:
 
 - **Render-blocking fonts.** Google Fonts was loaded from another server and blocked the first render for about 290 ms.
-- **No meta description.** Search engines had no short text about the page, so SEO was 90.
+- **No meta description and no robots.txt.** Search engines had no short text about the page, and `/robots.txt` returned our HTML page instead of a valid file, so SEO was 90.
+- **Best practices 96** came from an error logged by a browser extension, not our website.
 
 ### Lighthouse after:
+(13 December 2026)
+
+Measured on the deployed client, desktop, in an incognito window (no browser extensions).
+
 ![Lighthouse after, My holiday](docs/images/lighthouse-after-my-holiday.png)
+
+### What we changed
+- **Fonts**: We moved the fonts into our own project using Fontsource. This means that they no longer need to load from another server. We also included the characters we need such as æ, ø, å to keep the files smaller.
+- **SEO**: We added meta discription, a page title and a robots.txt file.
 
 ## Further work
 List of things we did not build, but would add or improve if there was more time
 
 ### Features
-- **Audit log (#63)**: every important action should be logged in the system with a date and a timestamp, so it's possible to have a record and go back if a decision, balance or request is questioned. 
-- **Export for payroll (#64)**: accounting could download a CSV file per employee for a chosen period, with schedule periods and earned, used and transferred hours (no money amounts). The payroll system could then calculate the pay. 
-- **Notifications**: a bell for employees when any request is approved or denied. 
-- **Forgot password**: the user should be able contact system owner, who then sets a new temporary password at the next login, like the new accounts do. Later, a "Forgot password" link could send a one-time reset link by e-mail. 
-- **Expiry warnings**: show a warning when a holiday is about to expire.
+- **Audit log (#63)**: Every important action should be logged in the system with a date and a timestamp, so it's possible to have a record and go back if a decision, balance or request is questioned. 
+- **Export for payroll (#64)**: Accounting could download a CSV file per employee for a chosen period, with schedule periods and earned, used and transferred hours (no money amounts). The payroll system could then calculate the pay. 
+- **Notifications**: A bell for employees when any request is approved or denied. 
+- **Forgot password**: The user should be able contact system owner, who then sets a new temporary password at the next login, like the new accounts do. Later, a "Forgot password" link could send a one-time reset link by e-mail. 
+- **Expiry warnings**: Show a warning when a holiday is about to expire.
 
 ### Usability
-- **A large clickable calendar**: for a holiday/absence request choose dates in a big calendar instead of two date fields.
-- **Part of a day in team calendar**: today when an employee is off for part of a day, it shows they are away the whole day. A half filled square or hover, would show they are only away for some of the day with time from and time to.
-- **Danish/English language**: it should be possible to switch the language, in our version it's all in English, but we know majority of the useres would potentially be Danish.
-- **Collapsible sidebar**: the sidebar could be made collapsible, so that users can choose to expand og minimize it when needed. It could also open automatically when hovering over it.  
+- **A large clickable calendar**: For a holiday/absence request choose dates in a big calendar instead of two date fields.
+- **Part of a day in team calendar**: Today when an employee is off for part of a day, it shows they are away the whole day. A half filled square or hover, would show they are only away for some of the day with time from and time to.
+- **Danish/English language**: It should be possible to switch the language, in our version it's all in English, but we know majority of the useres would potentially be Danish.
+- **Collapsible sidebar**: The sidebar could be made collapsible, so that users can choose to expand og minimize it when needed. It could also open automatically when hovering over it.  
 
 ### Way of working
-- **Branch protection on 'main'**: so that GitHub enforces our rule of one approval before merging.
-- **Auto-add to project**: a workflow that adds every new issue and pull request to the board automatically, so that we didn't have to remember it. 
+- **Branch protection on 'main'**: So that GitHub enforces our rule of one approval before merging.
+- **Auto-add to project**: A workflow that adds every new issue and pull request to the board automatically, so that we didn't have to remember it. 
 
 ## AI disclosure 
-How each member used AI during the project 
-### Valeri:
-### Jakub:
-### Maria:
+You must disclose what Files were generated by AI.
+
+You must disclose how you used AI for Feedback.
+
+You must disclose if AI was used for brainstorming.
+
+You must disclose if AI was used for generating text.
 
 
 

@@ -115,13 +115,13 @@ For mangaging this exam project we planned and tracked it on a GitHub Project bo
 This approach helped us to see the overall progress and who was working on what.
 
 ### From userstory to merged code
-1. **User story** – each feature from the case starts as a user story issue, with acceptance criteria.
-2. **Sub-issues** – the story is split into smaller tasks (for example backend and frontend). The story card shows how many sub-issues are done as a progress bar.
-3. **Branch** – each task gets its own branch from `main`.
-4. **Pull request** – the pull request links to the issue with "Closes #n", "Part of #n" or "Related to #n".
-5. **Review** – another team member tests the branch locally and reviews the code. If everything works, the reviewer approves the pull request. If not, they leave comments, and the author fixes them before merging. Our team rule was that no pull request is merged without approval from at least one teammate.
-6. **Checks** – GitHub Actions runs the server, client and E2E tests. We only merge when all checks are green.
-7. **Merge** – the issue closes automatically and the card moves to Done.
+1. **User story**: each feature from the case starts as a user story issue, with acceptance criteria.
+2. **Sub-issues**: the story is split into smaller tasks (for example backend and frontend). The story card shows how many sub-issues are done as a progress bar.
+3. **Branch**: each task gets its own branch from `main`.
+4. **Pull request**: the pull request links to the issue with "Closes #n", "Part of #n" or "Related to #n".
+5. **Review**: another team member tests the branch locally and reviews the code. If everything works, the reviewer approves the pull request. If not, they leave comments, and the author fixes them before merging. Our team rule was that no pull request is merged without approval from at least one teammate.
+6. **Checks**: GitHub Actions runs the server, client and E2E tests. We only merge when all checks are green.
+7. **Merge**: the issue closes automatically and the card moves to Done.
 
 ### The board
 
@@ -179,10 +179,27 @@ Two things kept the scores below 100:
 - **No meta description.** Search engines had no short text about the page, so SEO was 90.
 
 ### Lighthouse after:
-screenshot
+![Lighthouse after, My holiday](docs/images/lighthouse-after-my-holiday.png)
 
 ## Further work
-Lists what we would add or improve if we had more time/continue with the project
+List of things we did not build, but would add or improve if there was more time
+
+### Features
+- **Audit log (#63)**: every important action should be logged in the system with a date and a timestamp, so it's possible to have a record and go back if a decision, balance or request is questioned. 
+- **Export for payroll (#64)**: accounting could download a CSV file per employee for a chosen period, with schedule periods and earned, used and transferred hours (no money amounts). The payroll system could then calculate the pay. 
+- **Notifications**: a bell for employees when any request is approved or denied. 
+- **Forgot password**: the user should be able contact system owner, who then sets a new temporary password at the next login, like the new accounts do. Later, a "Forgot password" link could send a one-time reset link by e-mail. 
+- **Expiry warnings**: show a warning when a holiday is about to expire.
+
+### Usability
+- **A large clickable calendar**: for a holiday/absence request choose dates in a big calendar instead of two date fields.
+- **Part of a day in team calendar**: today when an employee is off for part of a day, it shows they are away the whole day. A half filled square or hover, would show they are only away for some of the day with time from and time to.
+- **Danish/English language**: it should be possible to switch the language, in our version it's all in English, but we know majority of the useres would potentially be Danish.
+- **Collapsible sidebar**: the sidebar could be made collapsible, so that users can choose to expand og minimize it when needed. It could also open automatically when hovering over it.  
+
+### Way of working
+- **Branch protection on 'main'**: so that GitHub enforces our rule of one approval before merging.
+- **Auto-add to project**: a workflow that adds every new issue and pull request to the board automatically, so that we didn't have to remember it. 
 
 ## AI disclosure 
 How each member used AI during the project 

@@ -146,7 +146,7 @@ The JWT key, the database connection string and the system owner's start passwor
 
 The server refuses to start if the JWT key or the connection string is missing.
 
-### Tests
+### Tests for access control
 - `AuthorizationTests`: the approvals endpoint with each kind of caller: no token gives 401, an employee and the system owner get 403, and accounting gets 200. This shows the difference between "not logged in" and "logged in with the wrong role".
 - `AuthTests`: logging in with a right and wrong password, the name in the token, that new users are blocked everywhere except `/api/auth`, the three ways a new password can be refused, and that changing it unlocks the user and the old password stops working.
 - `UsersEndpointTests`: only the system owner can create users (401 without a token, 403 for other roles), an account created by the system owner must change its password, a second accountant gives 409, and a system owner cannot be created through the API.
@@ -154,10 +154,34 @@ The server refuses to start if the JWT key or the connection string is missing.
 - `auth.test.ts` (client): reading the role, name and `must_change_password` from the token, and that an expired or broken token logs the user out.
 
 ## Current state
-What works in the app right now and which bug we know about
 
-### What works:
-### Known bugs:
+### Scope descisions
+- **No money amounts** The clarifications from 16 Novemeber says that the system should only handle hours. Therefore salery, payouts and holiday supplements are handled by the payroll system. This is why holiday liability is shown in hours instead of DKK.
+- **Hourly-paid staff are left out**, because they get their holiday pay through Feriekonto.
+- **Part of a day.** The orignal case only mentioned full days, but at our meeting with Business Esbjerg, we agreed that it should be possible for employees to also request part of a day.
+
+
+### What works
+- Login with different roles (employee, accounting, system owner). New users choose their own password the first time they log in.
+- **Employees:** Can see their balance week 1-5 and the 6th week at any date, a month by month ledger and own work schedule (but not change it), request full or partial days off with an optional comment, cancel pending requests, ask to cancel approved holiday, and ask to transfer unused holiday.
+
+- **Team calendar:** Everyone can see who is away, month by month.
+- **Accounting:** Can manage all requests with a filter for holiday, cancellations and transfers, and also see which ones are still pending and handled. Can also view each employee's ledger on any date, their work schedule periods including possible to add a new period, the holiday liability for each employee and the whole company, and the team calendar.
+- **System owner:** Can create employees and set their workschedule, change holiday rules with a start date, and manage public holidays and company days off, and also change holiday rules: **(to be continued)**
+- The client and API are deployed on Render, and the database on Neon
+
+### Not done
+These parts of the case are not handled yet:
+
+- Illness before or during a holiday
+- Leaving the company (there is no end date for an employee)
+- Rule presets (choosing a ready-made set of rules that the system owner can then adjust). Each rule can be changed on its own with a start date, but there are no sets to choose from.
+- Flagging holiday that is about to expire
+
+### Known bugs
+- An employee can request the same days twice.
+- In the team calendar, a part-day absence is shown as a whole day. It could be shown as a half-filled square with the times on hover.
+- **to be continued**
 
 ## Testing strategy
 In our project we mostly used a test-last **(TL)** approach. This means that we built the features first and wrote tests afterwards to make sure they worked correctly as part of the same pull request. 
@@ -290,7 +314,9 @@ List of things we did not build, but would add or improve if there was more time
 - **Export for payroll (#64)**: Accounting could download a CSV file per employee for a chosen period, with schedule periods and earned, used and transferred hours (no money amounts). The payroll system could then calculate the pay. 
 - **Notifications**: A bell for employees when any request is approved or denied. 
 - **Forgot password**: The user should be able contact system owner, who then sets a new temporary password at the next login, like the new accounts do. Later, a "Forgot password" link could send a one-time reset link by e-mail. 
+- **Safer work schedule periods**: Only the first period of an employee can start in the past, so we can add their real history. Later periods must start after today, like the holiday rules, so holiday that is already earned or approved is never changed.
 - **Expiry warnings**: Show a warning when a holiday is about to expire.
+- **Reason for cancelling**: The employee can write why they want to cancel an approved holiday, for example illness, so accounting can see why a new request comes after a denied one.
 
 ### Usability
 - **A large clickable calendar**: For a holiday/absence request choose dates in a big calendar instead of two date fields.

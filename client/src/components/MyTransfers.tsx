@@ -64,7 +64,7 @@ export default function MyTransfers() {
 
             <div className={approvals.cancellationsBody}>
                 <p className={approvals.sectionLead}>
-                    Weeks 1–5 can be moved before 31 December. The 6th week can be moved before 30 September. Accounting decides.
+                    Unused holiday can be transferred according to the applicable holiday rules and deadlines. Accounting decides.
                 </p>
 
                 <form className={styles.form} onSubmit={handleSubmit}>

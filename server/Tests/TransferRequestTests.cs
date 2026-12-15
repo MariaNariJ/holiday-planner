@@ -156,6 +156,115 @@ public class TransferRequestTests(ApiFixture fixture) : IClassFixture<ApiFixture
         Assert.Equal(2L, await CountAsync(AnnaId, "weeks_1_5"));
     }
 
+    [Fact]
+public async Task Custom_transfer_deadline_is_enforced()
+{
+    await ResetAsync(maxTransferDays: 5);
+
+    await ExecuteAsync("""
+        insert into holiday_rules (key, value, valid_from)
+        values ('weeks_1_5_transfer_deadline_month', 1, @today);
+        """, ("today", Today));
+
+    try
+    {
+        using var client = fixture.CreateAuthenticatedClient("employee", AnnaId);
+
+        var response = await client.PostAsJsonAsync(
+            "/api/transfer-requests",
+            new CreateTransferRequestDto("weeks_1_5", 5m));
+
+        var deadline = new DateOnly(Today.Year, 1, 31);
+
+        Assert.Equal(
+            Today < deadline
+                ? HttpStatusCode.Created
+                : HttpStatusCode.BadRequest,
+            response.StatusCode);
+
+        if (Today >= deadline)
+            Assert.Contains("must be transferred before",
+                await response.Content.ReadAsStringAsync());
+    }
+    finally
+    {
+        await ExecuteAsync("""
+            delete from holiday_rules
+            where key = 'weeks_1_5_transfer_deadline_month'
+            and valid_from = @today;
+            """, ("today", Today));
+    }
+}
+
+[Fact]
+public async Task Custom_week_6_deadline_is_enforced()
+{
+    await ResetAsync(maxTransferDays: 5);
+
+    await ExecuteAsync("""
+        insert into holiday_rules (key, value, valid_from)
+        values ('week_6_transfer_deadline_month', 12, @today);
+        """, ("today", Today));
+
+    try
+    {
+        using var client = fixture.CreateAuthenticatedClient("employee", AnnaId);
+
+        var response = await client.PostAsJsonAsync(
+            "/api/transfer-requests",
+            new CreateTransferRequestDto("week_6", 5m));
+
+        Assert.Equal(
+            Weeks1To5IsOpen
+                ? HttpStatusCode.Created
+                : HttpStatusCode.BadRequest,
+            response.StatusCode);
+    }
+    finally
+    {
+        await ExecuteAsync("""
+            delete from holiday_rules
+            where key = 'week_6_transfer_deadline_month'
+            and valid_from = @today;
+            """, ("today", Today));
+    }
+}
+
+[Fact]
+public async Task Future_transfer_deadline_does_not_apply_yet()
+{
+    await ResetAsync(maxTransferDays: 5);
+
+    var tomorrow = Today.AddDays(1);
+
+    await ExecuteAsync("""
+        insert into holiday_rules (key, value, valid_from)
+        values ('weeks_1_5_transfer_deadline_month', 1, @tomorrow);
+        """, ("tomorrow", tomorrow));
+
+    try
+    {
+        using var client = fixture.CreateAuthenticatedClient("employee", AnnaId);
+
+        var response = await client.PostAsJsonAsync(
+            "/api/transfer-requests",
+            new CreateTransferRequestDto("weeks_1_5", 5m));
+
+        Assert.Equal(
+            Weeks1To5IsOpen
+                ? HttpStatusCode.Created
+                : HttpStatusCode.BadRequest,
+            response.StatusCode);
+    }
+    finally
+    {
+        await ExecuteAsync("""
+            delete from holiday_rules
+            where key = 'weeks_1_5_transfer_deadline_month'
+            and valid_from = @tomorrow;
+            """, ("tomorrow", tomorrow));
+    }
+    }
     // ---------- Employee: own requests ----------
 
     [Fact]

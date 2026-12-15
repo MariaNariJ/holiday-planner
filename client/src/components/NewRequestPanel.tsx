@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { Account, Balance, HolidayRequest } from '../types'
-import { calculateHolidayHours, checkRequest, partDayHours, timeOptions } from '../utils/holiday'
+import { calculateHolidayHours, partDayHours, timeOptions, defaultRequestRules, type RequestRules } from '../utils/holiday'
 import { api, readServerErrors, toHolidayRequest } from '../api/client'
 import { loadMyBalance } from '../api/balance'
 import { loadTeamCalendar } from '../api/teamCalendar'
@@ -23,7 +23,12 @@ const MaxShown = 3
 
 // Times to choose from
 const Times = timeOptions()
+function formatLocalDate(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
 
+    return `${date.getFullYear()}-${month}-${day}`
+}
 export default function NewRequestPanel({ available, onClose, onSubmit }: Props) {
     const [account, setAccount] = useState<Account>('weeks_1_5')
     const [fromDate, setFromDate] = useState('')
@@ -35,12 +40,44 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     const [isSending, setIsSending] = useState(false)
     const [serverErrors, setServerErrors] = useState<string[]>([])
     const [holidays, setHolidays] = useState<string[]>([])
+    const [requestRules, setRequestRules] =
+        useState<RequestRules>(defaultRequestRules)
+    const [today] = useState(() => new Date())
     // Saved with the dates they belong to
     const [away, setAway] = useState<{ key: string; list: ColleagueAway[] }>({ key: '', list: [] })
     const [firstDayBalance, setFirstDayBalance] = useState<{ date: string; balance: Balance } | null>(null)
 
     // A part day is a single day
     const lastDay = isPartDay ? fromDate : toDate
+    useEffect(() => {
+        let ignore = false
+
+        api.api.holidayRulesGetAll()
+            .then((res) => {
+                if (ignore) return
+
+                const current = res.data.filter((r) => r.isCurrent)
+
+                const value = (key: string, fallback: number) =>
+                    current.find((r) => r.key === key)?.value ?? fallback
+
+                setRequestRules({
+                    mainHolidayDays: value('main_holiday_days', 15),
+                    noticeMonthsMainHoliday: value('notice_months_main_holiday', 3),
+                    noticeMonthsOtherHoliday: value('notice_months_other_holiday', 1),
+                    mainHolidayStartMonth: value('main_holiday_start_month', 5),
+                    mainHolidayEndMonth: value('main_holiday_end_month', 9),
+                })
+            })
+            .catch(() => {
+                // The server still validates the request.
+            })
+
+        return () => {
+            ignore = true
+        }
+    }, [])
+
 
     // This year and the next two are enough
     useEffect(() => {
@@ -110,30 +147,28 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         : available[account]
     const balanceAfter = availableOnFirstDay - hours
 
-    const checks = hasDates ? checkRequest(account, fromDate, lastDay, days, hours, availableOnFirstDay) : []
-    if (hasDates && isPartDay && hours === 0 && days > 0) {
-        checks.push({ ok: false, text: '"To" must be after "From"' })
-    }
-    const isValid = hasDates && checks.every((c) => c.ok)
+    const isValid = hasDates
+        && fromDate <= lastDay
+        && fromDate >= formatLocalDate(today)
+        && (!isPartDay || fromTime < toTime)
 
     // Rules in grey before dates are picked
-    const displayChecks: DisplayCheck[] = hasDates
-        ? checks.map((c) => ({ state: c.ok ? 'ok' : 'bad', text: c.text }))
-        : [
-            { state: 'todo', text: 'Weekends and public holidays are not counted' },
-            {
-                state: 'todo',
-                text: account === 'weeks_1_5'
-                    ? 'At least 1 month notice (3 months for main holiday)'
-                    : 'The 6th week is placed at your request',
-            },
-            {
-                state: 'todo',
-                text: account === 'weeks_1_5'
-                    ? 'Your balance must cover it (up to 1 week of debt)'
-                    : 'Your balance must cover it',
-            },
-        ]
+    const displayChecks: DisplayCheck[] = [
+        {
+            state: 'todo',
+            text: 'Weekends and public holidays are not counted',
+        },
+        {
+            state: 'todo',
+            text: account === 'weeks_1_5'
+                ? `Notice: ${requestRules.noticeMonthsOtherHoliday} months, or ${requestRules.noticeMonthsMainHoliday} months for the main holiday`
+                : 'The 6th week is subject to its applicable usage period and deadline',
+        },
+        {
+            state: 'todo',
+            text: 'Your available holiday balance and applicable rules will be checked when you submit',
+        },
+    ]
 
     const icon = { ok: '✓', bad: '✕', todo: '–' }
     const iconClass = { ok: styles.iconOk, bad: styles.iconBad, todo: styles.iconTodo }
@@ -352,7 +387,7 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                         </div>
                     )}
                     {hasDates && !isValid && (
-                        <p className={styles.blocked}>Fix the red items above to send.</p>
+                        <p className={styles.blocked}>Please choose valid future dates and times.</p>
                     )}
                     <div className={styles.bottom}>
                         <button type="submit" className={styles.submit} disabled={!isValid || isSending}>

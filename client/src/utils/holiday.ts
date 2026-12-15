@@ -43,7 +43,21 @@ function addMonths(date: Date, months: number): Date {
     copy.setMonth(copy.getMonth() + months)
     return copy
 }
+export type RequestRules = {
+    mainHolidayDays: number
+    noticeMonthsMainHoliday: number
+    noticeMonthsOtherHoliday: number
+    mainHolidayStartMonth: number
+    mainHolidayEndMonth: number
+}
 
+export const defaultRequestRules: RequestRules = {
+    mainHolidayDays: 15,
+    noticeMonthsMainHoliday: 3,
+    noticeMonthsOtherHoliday: 1,
+    mainHolidayStartMonth: 5,
+    mainHolidayEndMonth: 9,
+}
 export function checkRequest(
     account: Account,
     fromDate: string,
@@ -52,10 +66,12 @@ export function checkRequest(
     hours: number,
     available: number,
     today = new Date(),
+    rules: RequestRules = defaultRequestRules,
 ): RuleCheck[] {
     const checks: RuleCheck[] = []
     const from = new Date(`${fromDate}T00:00:00`)
     const to = new Date(`${toDate}T00:00:00`)
+    today = new Date(today.getTime())
     today.setHours(0, 0, 0, 0)
 
     // 1. The dates must make sense
@@ -69,8 +85,20 @@ export function checkRequest(
 
     // 2. Notice: 3 months for main holiday (15+ days between May and September), otherwise 1 month
     if (account === 'weeks_1_5') {
-        const isMainHoliday = days >= 15 && from.getMonth() >= 4 && to.getMonth() <= 8
-        const months = isMainHoliday ? 3 : 1
+        const month = from.getMonth() + 1
+        const start = rules.mainHolidayStartMonth
+        const end = rules.mainHolidayEndMonth
+
+        const inMainHolidayWindow = start <= end
+            ? month >= start && month <= end
+            : month >= start || month <= end
+
+        const isMainHoliday = days >= rules.mainHolidayDays
+            && inMainHolidayWindow
+
+        const months = isMainHoliday
+            ? rules.noticeMonthsMainHoliday
+            : rules.noticeMonthsOtherHoliday
         const noticeOk = from >= addMonths(today, months)
         checks.push({
             ok: noticeOk,

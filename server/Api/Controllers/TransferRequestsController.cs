@@ -62,24 +62,34 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
         if (dto.Hours > available)
             return BadRequest("You cannot transfer more hours than you have available.");
 
-        DateOnly expiresOn;
-        if (isWeek6)
+        var deadlineMonth = isWeek6
+            ? check.Week6DeadlineMonth
+            : check.Weeks1To5DeadlineMonth;
+
+        var deadline = new DateOnly(
+            today.Year,
+            deadlineMonth,
+            DateTime.DaysInMonth(today.Year, deadlineMonth));
+
+        if (today >= deadline)
         {
-            // Week 6 must be requested before 30 September. It expires on the next 30 April.
-            if (today >= new DateOnly(today.Year, 9, 30))
-                return BadRequest("Week 6 must be transferred before 30 September.");
-            var april30 = new DateOnly(today.Year, 4, 30);
-            expiresOn = today <= april30 ? april30 : april30.AddYears(1);
+            var accountName = isWeek6 ? "Week 6" : "Weeks 1-5";
+
+            return BadRequest(
+                $"{accountName} must be transferred before {deadline:d MMMM}.");
         }
-        else
-        {
-            // Weeks 1-5 must be requested before 31 December, and at most the maximum number of days.
-            expiresOn = new DateOnly(today.Year, 12, 31);
-            if (today >= expiresOn)
-                return BadRequest("Weeks 1-5 must be transferred before 31 December.");
-            if (dto.Hours > check.MaxDays * check.DayHours)
-                return BadRequest($"You can transfer at most {check.MaxDays} days from weeks 1-5.");
-        }
+
+        if (!isWeek6 && dto.Hours > check.MaxDays * check.DayHours)
+            return BadRequest(
+                $"You can transfer at most {check.MaxDays} days from weeks 1-5.");
+
+        var nextExpiry = await balances.NextTransferableExpiry(
+            userId, dto.Account, today);
+
+        if (nextExpiry is null)
+            return BadRequest("There is no unused holiday eligible for transfer.");
+
+        var expiresOn = nextExpiry.Value;
 
         // Only holiday that would otherwise expire on that date can be moved
         var expiring = Math.Round(await balances.ExpiringHours(userId, dto.Account, expiresOn) ?? 0m, 2);

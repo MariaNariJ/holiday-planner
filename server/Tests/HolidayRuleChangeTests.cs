@@ -84,4 +84,52 @@ public class HolidayRuleChangeTests(ApiFixture fixture) : IClassFixture<ApiFixtu
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+    [Theory]
+    [InlineData(0)]
+    [InlineData(169)]
+    public async Task Invalid_full_time_weekly_hours_give_400(int hours)
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.PostAsJsonAsync("/api/holiday-rules",
+            Value(HolidayRuleKeys.FullTimeWeeklyHours, hours, "2030-01-01"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_system_owner_can_change_full_time_weekly_hours()
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.PostAsJsonAsync("/api/holiday-rules",
+            Value(HolidayRuleKeys.FullTimeWeeklyHours, 40m, "2030-01-01"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(HolidayRuleKeys.MainHolidayDays)]
+    [InlineData(HolidayRuleKeys.NoticeMonthsMainHoliday)]
+    [InlineData(HolidayRuleKeys.NoticeMonthsOtherHoliday)]
+    public async Task A_fractional_value_for_a_whole_number_rule_gives_400(string key)
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.PostAsJsonAsync("/api/holiday-rules",
+            Value(key, 2.5m, "2035-01-01"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_zero_main_holiday_duration_gives_400()
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.PostAsJsonAsync("/api/holiday-rules",
+            Value(HolidayRuleKeys.MainHolidayDays, 0m, "2035-01-01"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }

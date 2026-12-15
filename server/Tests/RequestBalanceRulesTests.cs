@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Npgsql;
+using Core;
+using System.Globalization;
 
 namespace Tests;
 
@@ -57,6 +59,62 @@ public class RequestBalanceRulesTests(ApiFixture fixture) : IClassFixture<ApiFix
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("6th week holiday", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Holiday_requests_use_the_current_configured_notice_period()
+    {
+        using var client = await NewEmployeeClientAsync();
+
+        var today = DanishDate.Today;
+
+        await using var connection =
+            new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+
+        await using var command = new NpgsqlCommand(
+            """
+            insert into holiday_rules (id, key, value, valid_from)
+            values
+                (@id1, @key, 120, @currentDate),
+                (@id2, @key, 1, @futureDate)
+            """, connection);
+
+        command.Parameters.AddWithValue("id1", Guid.NewGuid());
+        command.Parameters.AddWithValue("id2", Guid.NewGuid());
+        command.Parameters.AddWithValue(
+            "key", HolidayRuleKeys.NoticeMonthsOtherHoliday);
+        command.Parameters.AddWithValue("currentDate", today);
+        command.Parameters.AddWithValue("futureDate", today.AddDays(1));
+
+        await command.ExecuteNonQueryAsync();
+
+        try
+        {
+            var date = new DateOnly(2031, 3, 3)
+                .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+            var response = await client.PostAsJsonAsync(
+                "/api/holiday-requests",
+                Request("weeks_1_5", date, date));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("Needs 120 month(s) notice.",
+                await response.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            await using var cleanup = new NpgsqlCommand(
+                "delete from holiday_rules where id in (@id1, @id2)",
+                connection);
+
+            cleanup.Parameters.AddWithValue(
+                "id1", command.Parameters["id1"].Value!);
+            cleanup.Parameters.AddWithValue(
+                "id2", command.Parameters["id2"].Value!);
+
+            await cleanup.ExecuteNonQueryAsync();
+        }
     }
 
     private async Task<HttpClient> NewEmployeeClientAsync()

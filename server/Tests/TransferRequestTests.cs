@@ -531,4 +531,40 @@ public async Task Future_transfer_deadline_does_not_apply_yet()
             cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
         await cmd.ExecuteNonQueryAsync();
     }
+    [Theory]
+    [InlineData(37, 7, HttpStatusCode.BadRequest)]
+    [InlineData(30, 7, HttpStatusCode.Created)]
+    [InlineData(30, 8, HttpStatusCode.BadRequest)]
+    public async Task Employee_cannot_exceed_cumulative_transfer_limit(
+        int firstHours, int secondHours, HttpStatusCode expected)
+    {
+        await ResetAsync(maxTransferDays: 5);
+        if (!Weeks1To5IsOpen) return;
+
+        using var employee =
+            fixture.CreateAuthenticatedClient("employee", AnnaId);
+
+        using var accounting =
+            fixture.CreateAuthenticatedClient("accounting", CarlaId);
+
+        var first = await employee.PostAsJsonAsync(
+            "/api/transfer-requests",
+            new CreateTransferRequestDto("weeks_1_5", firstHours));
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
+        var request = await first.Content
+            .ReadFromJsonAsync<TransferRequestDto>();
+
+        var approval = await accounting.PostAsync(
+            $"/api/transfer-requests/{request!.Id}/approve", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, approval.StatusCode);
+
+        var second = await employee.PostAsJsonAsync(
+            "/api/transfer-requests",
+            new CreateTransferRequestDto("weeks_1_5", secondHours));
+
+        Assert.Equal(expected, second.StatusCode);
+    }
 }

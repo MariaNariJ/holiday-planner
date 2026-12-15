@@ -16,6 +16,15 @@ const ruleInfo: Record<string, { label: string; unit: string }> = {
     notice_months_other_holiday: { label: 'Notice for other holiday', unit: 'months' },
     max_debt_days: { label: 'Holiday debt allowed', unit: 'days' },
     max_transfer_days: { label: 'Transfer to next year: max days for weeks 1–5 (0 turns transfers off)', unit: 'days' },
+    weeks_1_5_earning_start_month: { label: 'Weeks 1–5: earning start month', unit: 'months' },
+    weeks_1_5_usage_months: { label: 'Weeks 1–5: usage period', unit: 'months' },
+    week_6_earning_start_month: { label: '6th week: earning start month', unit: 'months' },
+    week_6_usage_delay_months: { label: '6th week: delay after earning year', unit: 'months' },
+    week_6_usage_months: { label: '6th week: usage period', unit: 'months' },
+    main_holiday_start_month: { label: 'Main holiday: start month', unit: 'months' },
+    main_holiday_end_month: { label: 'Main holiday: end month', unit: 'months' },
+    weeks_1_5_transfer_deadline_month: { label: 'Weeks 1–5: transfer deadline month', unit: 'months' },
+    week_6_transfer_deadline_month: { label: '6th week: transfer deadline month', unit: 'months' },
 }
 const ruleKeys = Object.keys(ruleInfo)
 
@@ -47,7 +56,17 @@ function status(rule: Rule): string {
 }
 
 // "1 month", "3 months", "2.08 days": no plural s when the value is exactly 1
-function withUnit(value: number, unit: string): string {
+function withUnit(value: number, unit: string, key?: string): string {
+    const isCalendarMonth =
+        key?.endsWith('_start_month') ||
+        key?.endsWith('_end_month') ||
+        key?.endsWith('_deadline_month')
+
+    if (isCalendarMonth && Number.isInteger(value) && value >= 1 && value <= 12) {
+        return new Date(2000, value - 1, 1)
+            .toLocaleString('en-GB', { month: 'long' })
+    }
+
     return `${value} ${value === 1 ? unit.slice(0, -1) : unit}`
 }
 
@@ -109,12 +128,12 @@ export default function RulesPage() {
 
         // A value can't be changed afterwards, like a work schedule period
         const info = ruleInfo[key]
-        if (!window.confirm(`${info.label}: ${withUnit(number, info.unit)} from ${formatDate(validFrom)}. This can't be changed afterwards. Continue?`)) return
+        if (!window.confirm(`${info.label}: ${withUnit(number, info.unit, key)} from ${formatDate(validFrom)}. This can't be changed afterwards. Continue?`)) return
 
         setIsBusy(true)
         try {
             await api.api.holidayRulesAdd({ key, value: number, validFrom })
-            setNotice(`${info.label} will be ${withUnit(number, info.unit)} from ${formatDate(validFrom)}.`)
+            setNotice(`${info.label} will be ${withUnit(number, info.unit, key)} from ${formatDate(validFrom)}.`)
             setValue('')
             setValidFrom('')
             setReloadKey((k) => k + 1)
@@ -193,7 +212,7 @@ export default function RulesPage() {
                             {rules.map((r) => (
                                 <tr key={r.id}>
                                     <td className={styles.name}>{ruleInfo[r.key]?.label ?? r.key}</td>
-                                    <td>{ruleInfo[r.key] ? withUnit(r.value, ruleInfo[r.key].unit) : r.value}</td>
+                                    <td>{ruleInfo[r.key] ? withUnit(r.value, ruleInfo[r.key].unit, r.key) : r.value}</td>
                                     <td>{formatDate(r.validFrom)}</td>
                                     <td>{r.validTo ? formatDate(r.validTo) : '–'}</td>
                                     <td>{status(r)}</td>

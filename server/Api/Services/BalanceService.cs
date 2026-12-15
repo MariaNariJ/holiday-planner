@@ -56,7 +56,13 @@ public class BalanceService(AppDataConnection db)
                 rules, HolidayRuleKeys.NoticeMonthsMainHoliday, date) ?? 3m),
 
             (int)(HolidayRuleLookup.ValueOn(
-                rules, HolidayRuleKeys.NoticeMonthsOtherHoliday, date) ?? 1m)
+                rules, HolidayRuleKeys.NoticeMonthsOtherHoliday, date) ?? 1m),
+
+            (int)(HolidayRuleLookup.ValueOn(
+                rules, HolidayRuleKeys.MainHolidayStartMonth, date) ?? 5m),
+
+            (int)(HolidayRuleLookup.ValueOn(
+                rules, HolidayRuleKeys.MainHolidayEndMonth, date) ?? 9m)
         );
     }
     // The numbers the rules in Create need, as if the new request already existed.
@@ -67,15 +73,21 @@ public class BalanceService(AppDataConnection db)
 
         var withRequest = data with { Bookings = [.. data.Bookings, request] };
 
-        // The next 31 August on or after the first day of the request.
-        var august31 = new DateOnly(request.From.Year, 8, 31);
-        if (request.From > august31) august31 = august31.AddYears(1);
+        // The end of the earning year applicable to the request.
+        var debtDeadline = HolidayPeriods.Weeks1To5DebtDeadline(
+            request.From, data.Rules);
 
         var onStart = withRequest.On(request.From);
+        var week6Deadline = data.On(request.From).Week6.NextExpiry;
         var account = request.Account == BalanceCalculator.Week6Account ? onStart.Week6 : onStart.Weeks1To5;
         var maxDebtDays = HolidayRuleLookup.ValueOn(data.Rules, HolidayRuleKeys.MaxDebtDays, request.From) ?? 0m;
 
-        return new BalanceCheck(account.AvailableDays, withRequest.On(august31).Weeks1To5.AvailableDays, maxDebtDays);
+        return new BalanceCheck(
+            account.AvailableDays,
+            withRequest.On(debtDeadline).Weeks1To5.AvailableDays,
+            maxDebtDays,
+            debtDeadline,
+            week6Deadline);
     }
 
     // What a transfer request needs: hours available in each account today, the length of a day, and the transfer limit.
@@ -88,9 +100,58 @@ public class BalanceService(AppDataConnection db)
         var maxDays = HolidayRuleLookup.ValueOn(data.Rules, HolidayRuleKeys.MaxTransferDays, today) ?? 0m;
         var dayHours = data.Schedule.WeeklyHours(today) / 5;
 
-        return new TransferCheck(balance.Weeks1To5.AvailableHours, balance.Week6.AvailableHours, dayHours, maxDays);
-    }
+        var weeks1To5Deadline = (int)(HolidayRuleLookup.ValueOn(
+            data.Rules, HolidayRuleKeys.Weeks1To5TransferDeadlineMonth, today) ?? 12m);
 
+        var week6Deadline = (int)(HolidayRuleLookup.ValueOn(
+            data.Rules, HolidayRuleKeys.Week6TransferDeadlineMonth, today) ?? 9m);
+
+        return new TransferCheck(
+            balance.Weeks1To5.AvailableHours,
+            balance.Week6.AvailableHours,
+            dayHours,
+            maxDays,
+            weeks1To5Deadline,
+            week6Deadline);
+    }
+    public async Task<DateOnly?> NextTransferableExpiry(
+        Guid userId, string account, DateOnly today)
+    {
+        var data = await Load(userId);
+        if (data is null) return null;
+
+        var isWeek6 = account == BalanceCalculator.Week6Account;
+
+        var ruleKey = isWeek6
+            ? HolidayRuleKeys.Week6HoursPerMonth
+            : HolidayRuleKeys.Weeks1To5DaysPerMonth;
+
+        var firstRule = data.Rules
+            .Where(r => r.Key == ruleKey)
+            .Select(r => (DateOnly?)r.ValidFrom)
+            .Min();
+
+        var countFrom = firstRule is { } first
+                        && first > data.EmploymentStart
+            ? first
+            : data.EmploymentStart;
+
+        var earned = isWeek6
+            ? EarnedWeek6.Earned(
+                countFrom, today, data.Schedule, data.Rules)
+            : EarnedWeeks1To5.Earned(
+                countFrom, today, data.Schedule, data.Rules);
+
+        var expiryDates = earned
+            .Where(e => e.UsableFrom <= today && e.ExpiresOn >= today)
+            .Select(e => e.ExpiresOn)
+            .Distinct()
+            .OrderBy(d => d);
+
+        return expiryDates
+            .Select(d => (DateOnly?)d)
+            .FirstOrDefault();
+    }
     // Hours of one account that expire on a date. Null when the user does not exist.
     public async Task<decimal?> ExpiringHours(Guid userId, string account, DateOnly expiresOn)
     {
@@ -101,7 +162,13 @@ public class BalanceService(AppDataConnection db)
                 data.Rules, data.Bookings, data.Holidays, data.Transfers);
     }
 
-    public record TransferCheck(decimal Weeks1To5Hours, decimal Week6Hours, decimal DayHours, decimal MaxDays);
+    public record TransferCheck(
+        decimal Weeks1To5Hours,
+        decimal Week6Hours,
+        decimal DayHours,
+        decimal MaxDays,
+        int Weeks1To5DeadlineMonth,
+        int Week6DeadlineMonth);
 
     // Everything loaded once, so the balance can be calculated on several dates.
     private record Data(

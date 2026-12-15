@@ -11,11 +11,31 @@ public static class HolidayRuleKeys
     public const string NoticeMonthsOtherHoliday = "notice_months_other_holiday";
     public const string MaxDebtDays = "max_debt_days";
     public const string MaxTransferDays = "max_transfer_days";
+    public const string Weeks1To5EarningStartMonth = "weeks_1_5_earning_start_month";
+    public const string Weeks1To5UsageMonths = "weeks_1_5_usage_months";
+
+    public const string Week6EarningStartMonth = "week_6_earning_start_month";
+    public const string Week6UsageDelayMonths = "week_6_usage_delay_months";
+    public const string Week6UsageMonths = "week_6_usage_months";
+
+    public const string MainHolidayStartMonth = "main_holiday_start_month";
+    public const string MainHolidayEndMonth = "main_holiday_end_month";
+
+    public const string Weeks1To5TransferDeadlineMonth = "weeks_1_5_transfer_deadline_month";
+    public const string Week6TransferDeadlineMonth = "week_6_transfer_deadline_month";
+
 
     public static readonly string[] All =
     [
-        Weeks1To5DaysPerMonth, Week6HoursPerMonth, FullTimeWeeklyHours, MainHolidayDays,
-        NoticeMonthsMainHoliday, NoticeMonthsOtherHoliday, MaxDebtDays, MaxTransferDays,
+        Weeks1To5DaysPerMonth, Week6HoursPerMonth,
+        FullTimeWeeklyHours, MainHolidayDays,
+        NoticeMonthsMainHoliday, NoticeMonthsOtherHoliday,
+        MaxDebtDays, MaxTransferDays,
+        Weeks1To5EarningStartMonth, Weeks1To5UsageMonths,
+        Week6EarningStartMonth, Week6UsageDelayMonths,
+        Week6UsageMonths,
+        MainHolidayStartMonth, MainHolidayEndMonth,
+        Weeks1To5TransferDeadlineMonth, Week6TransferDeadlineMonth,
     ];
 }
 

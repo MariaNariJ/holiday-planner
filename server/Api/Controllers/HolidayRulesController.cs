@@ -76,6 +76,43 @@ public class HolidayRulesController(AppDataConnection db) : ControllerBase
                 detail: "Full-time weekly hours must be greater than 0 and no more than 168.",
                 statusCode: 400);
 
+        if (input.Key is HolidayRuleKeys.Weeks1To5EarningStartMonth
+            or HolidayRuleKeys.Week6EarningStartMonth
+            or HolidayRuleKeys.MainHolidayStartMonth
+            or HolidayRuleKeys.MainHolidayEndMonth
+            or HolidayRuleKeys.Weeks1To5TransferDeadlineMonth
+            or HolidayRuleKeys.Week6TransferDeadlineMonth)
+        {
+            if (input.Value != Math.Truncate(input.Value)
+                || input.Value < 1 || input.Value > 12)
+                return Problem(title: "Invalid rule value.",
+                    detail: "The month must be a whole number between 1 and 12.",
+                    statusCode: 400);
+        }
+
+        if (input.Key == HolidayRuleKeys.Weeks1To5UsageMonths
+            && input.Value < 12)
+            return Problem(title: "Invalid rule value.",
+                detail: "The usage period for weeks 1-5 must be at least 12 months.",
+                statusCode: 400);
+        if (input.Key is HolidayRuleKeys.Weeks1To5UsageMonths
+            or HolidayRuleKeys.Week6UsageMonths)
+        {
+            if (input.Value != Math.Truncate(input.Value)
+                || input.Value < 1 || input.Value > 36)
+                return Problem(title: "Invalid rule value.",
+                    detail: "The usage period must be between 1 and 36 whole months.",
+                    statusCode: 400);
+        }
+
+        if (input.Key == HolidayRuleKeys.Week6UsageDelayMonths)
+        {
+            if (input.Value != Math.Truncate(input.Value)
+                || input.Value < 0 || input.Value > 12)
+                return Problem(title: "Invalid rule value.",
+                    detail: "The usage delay must be between 0 and 12 whole months.",
+                    statusCode: 400);
+        }
         // A new value may never change the past
         if (input.ValidFrom <= Today)
             return Problem(title: "Invalid start date.",

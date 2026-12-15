@@ -64,8 +64,11 @@ public class EarnedWeek6Tests
     [Fact]
     public void January_starts_a_new_earning_year()
     {
-        Assert.Equal(new DateOnly(2028, 4, 30), EarnedWeek6.ExpiresOn(new DateOnly(2026, 12, 1)));
-        Assert.Equal(new DateOnly(2029, 4, 30), EarnedWeek6.ExpiresOn(new DateOnly(2027, 1, 1)));
+        Assert.Equal(new DateOnly(2028, 4, 30),
+            HolidayPeriods.Week6ExpiresOn(new DateOnly(2026, 12, 1), []));
+
+        Assert.Equal(new DateOnly(2029, 4, 30),
+            HolidayPeriods.Week6ExpiresOn(new DateOnly(2027, 1, 1), []));
     }
 
     [Fact]

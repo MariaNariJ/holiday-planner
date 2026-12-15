@@ -34,18 +34,14 @@ public static class EarnedWeek6
             // Part-time hours relative to the configured full-time week
             var hours = rate * schedule.WeeklyHours(lastDay) / fullTimeWeeklyHours * share;
 
-            result.Add(new EarnedMonth(month, days, hours, UsableFrom(month), ExpiresOn(month)));
+            result.Add(new EarnedMonth(month, days, hours,
+                HolidayPeriods.Week6UsableFrom(month, rules),
+                HolidayPeriods.Week6ExpiresOn(month, rules)));
             month = month.AddMonths(1);
         }
 
         return result;
     }
-
-    // Usable from 1 May next year
-    public static DateOnly UsableFrom(DateOnly month) => new(month.Year + 1, 5, 1);
-
-    // Expires 30 April the year after
-    public static DateOnly ExpiresOn(DateOnly month) => new(month.Year + 2, 4, 30);
 
     // Share of month when starting in the middle of the month
     private static decimal ShareOfMonthEmployed(DateOnly employmentStart, DateOnly month, DateOnly lastDay)

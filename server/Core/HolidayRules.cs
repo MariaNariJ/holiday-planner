@@ -1,11 +1,18 @@
 ﻿namespace Core;
 
 // The balance numbers the rules need, in days, as if the new request already existed.
-public record BalanceCheck(decimal AvailableDaysOnStart, decimal Weeks1To5DaysOn31August, decimal MaxDebtDays);
+public record BalanceCheck(
+    decimal AvailableDaysOnStart,
+    decimal Weeks1To5DaysOnDeadline,
+    decimal MaxDebtDays,
+    DateOnly? DebtDeadline = null,
+    DateOnly? Week6Deadline = null);
 public record HolidayValidationRules(
     int MainHolidayDays,
     int NoticeMonthsMainHoliday,
-    int NoticeMonthsOtherHoliday);
+    int NoticeMonthsOtherHoliday,
+    int MainHolidayStartMonth = 5,
+    int MainHolidayEndMonth = 9);
 
 public static class HolidayRules
 {
@@ -25,9 +32,11 @@ public static class HolidayRules
 
         if (account == Weeks1To5)
         {
-            // use the configured main holiday duration and notice periods.
             var isMainHoliday = workingDays >= rules.MainHolidayDays
-                                && from.Month is >= 5 and <= 9;
+                                && HolidayPeriods.IsMainHolidayMonth(
+                                    from,
+                                    rules.MainHolidayStartMonth,
+                                    rules.MainHolidayEndMonth);
 
             var noticeMonths = isMainHoliday
                 ? rules.NoticeMonthsMainHoliday
@@ -39,9 +48,9 @@ public static class HolidayRules
 
         if (account == Week6)
         {
-            // The 6th week must be taken on or before the next 30 April.
-            var deadline = new DateOnly(from.Year, 4, 30);
-            if (from > deadline) deadline = deadline.AddYears(1);
+
+            var deadline = balance.Week6Deadline
+                           ?? HolidayPeriods.NextMonthEnd(from, 4);
 
             if (to > deadline)
                 errors.Add($"The 6th week must end on or before {deadline:d MMMM yyyy}.");
@@ -55,8 +64,13 @@ public static class HolidayRules
             if (available < -balance.MaxDebtDays)
                 errors.Add($"You can go at most {balance.MaxDebtDays:0.##} days into holiday debt.");
 
-            if (Math.Round(balance.Weeks1To5DaysOn31August, 2) < 0)
-                errors.Add("Your weeks 1–5 holiday can't be negative on 31 August.");
+            if (Math.Round(balance.Weeks1To5DaysOnDeadline, 2) < 0)
+            {
+                var deadline = balance.DebtDeadline?.ToString("d MMMM")
+                               ?? "31 August";
+
+                errors.Add($"Your weeks 1–5 holiday can't be negative on {deadline}.");
+            }
         }
 
         if (account == Week6 && available < 0)

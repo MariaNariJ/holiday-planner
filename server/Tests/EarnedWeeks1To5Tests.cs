@@ -64,8 +64,11 @@ public class EarnedWeeks1To5Tests
     [Fact]
     public void September_starts_a_new_earning_year()
     {
-        Assert.Equal(new DateOnly(2027, 12, 31), EarnedWeeks1To5.ExpiresOn(new DateOnly(2027, 8, 1)));
-        Assert.Equal(new DateOnly(2028, 12, 31), EarnedWeeks1To5.ExpiresOn(new DateOnly(2027, 9, 1)));
+        Assert.Equal(new DateOnly(2027, 12, 31),
+            HolidayPeriods.Weeks1To5ExpiresOn(new DateOnly(2027, 8, 1), []));
+
+        Assert.Equal(new DateOnly(2028, 12, 31),
+            HolidayPeriods.Weeks1To5ExpiresOn(new DateOnly(2027, 9, 1), []));
     }
 
     [Fact]

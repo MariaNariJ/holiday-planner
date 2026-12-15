@@ -27,18 +27,12 @@ public static class EarnedWeeks1To5
             var hours = days * schedule.WeeklyHours(lastDay) / 5;
 
             // Usable straight away
-            result.Add(new EarnedMonth(month, days, hours, month, ExpiresOn(month)));
+            result.Add(new EarnedMonth(month, days, hours, month,
+                HolidayPeriods.Weeks1To5ExpiresOn(month, rules)));
             month = month.AddMonths(1);
         }
 
         return result;
-    }
-
-    // Earning year is 1 Sep – 31 Aug; it can be used until 31 Dec the year after.
-    public static DateOnly ExpiresOn(DateOnly month)
-    {
-        var earningYearStart = month.Month >= 9 ? month.Year : month.Year - 1;
-        return new DateOnly(earningYearStart + 1, 12, 31);
     }
 
     private static decimal ShareOfMonthEmployed(DateOnly employmentStart, DateOnly month, DateOnly lastDay)

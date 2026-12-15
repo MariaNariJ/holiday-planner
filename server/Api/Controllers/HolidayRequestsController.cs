@@ -21,6 +21,10 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
                    ?? throw new UnauthorizedAccessException("User ID missing from JWT."));
 
+    // Errors as JSON, so the form can show them
+    private BadRequestObjectResult Error(string message) =>
+        BadRequest(new { errors = new[] { message } });
+
     [HttpGet("mine")]
     public async Task<ActionResult<List<HolidayRequestDto>>> GetMine()
     {
@@ -43,8 +47,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
             .Select(r =>
             {
                 latest.TryGetValue(r.Id, out var c);
-                return new HolidayRequestDto(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status,
-                    r.Comment, r.DecisionComment, r.FromTime, r.ToTime, c?.Status, c?.DecisionComment);
+                return ToDto(r, c);
             })
             .ToList();
 
@@ -57,20 +60,30 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
     public async Task<ActionResult<HolidayRequestDto>> Create(CreateHolidayRequestDto input)
     {
         if (input.ToDate < input.FromDate)
-            return BadRequest(new { errors = new[] { "The last day must be on or after the first day."} });
+            return Error("The last day must be on or after the first day.");
 
         // Part of a day: both times or neither, and only on a single day.
         if ((input.FromTime is null) != (input.ToTime is null))
-            return BadRequest(new { errors = new[] { "Give both a from time and a to time, or neither." } });
+            return Error("Give both a from time and a to time, or neither.");
 
         if (input.FromTime is not null && input.ToDate != input.FromDate)
-            return BadRequest(new { errors = new[] { "A part day can only be requested for a single day." } });
+            return Error("A part day can only be requested for a single day.");
+
+        // No overlap with own pending or approved holiday
+        var overlaps = await db.HolidayRequests.AnyAsync(r =>
+            r.UserId == CurrentUserId
+            && (r.Status == "pending" || r.Status == "approved")
+            && r.FromDate <= input.ToDate
+            && r.ToDate >= input.FromDate);
+
+        if (overlaps)
+            return Error("You already have holiday on some of these days.");
 
         // Public holidays don't cost holiday hours.
-        var holidays = await db.PublicHolidays
+        var holidays = (await db.PublicHolidays
             .Where(h => h.Date >= input.FromDate && h.Date <= input.ToDate)
             .Select(h => h.Date)
-            .ToListAsync();
+            .ToListAsync()).ToHashSet();
 
         // The hours follow the employee's work schedule.
         var schedules = await db.WorkSchedules.Where(s => s.UserId == CurrentUserId).ToListAsync();
@@ -84,10 +97,10 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
             // Part of a day: the hours follow the times, checked against that day's working hours.
             var (dayStart, dayEnd) = WorkScheduleMapping.DayTimes(schedules, input.FromDate);
             var partDay = PartDayCalculator.Calculate(
-                input.FromDate, fromTime, toTime, dayStart, dayEnd, holidays.ToHashSet());
+                input.FromDate, fromTime, toTime, dayStart, dayEnd, holidays);
 
             if (!partDay.IsValid)
-                return BadRequest(new { errors = new[] { partDay.Error } });
+                return Error(partDay.Error!);
 
             days = 1;
             hours = Math.Round(partDay.Hours, 2);
@@ -96,15 +109,15 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         {
             // Hours are calculated on the server, never sent by the client.
             (days, hours) = HolidayCalculator.Calculate(
-                input.FromDate, input.ToDate, holidays.ToHashSet(), schedule);
+                input.FromDate, input.ToDate, holidays, schedule);
         }
 
         if (days == 0)
-            return BadRequest(new { errors = new[] { "The period contains no working days." } });
+            return Error("The period contains no working days.");
 
         // The real balance, as if this request already existed.
         var check = await balances.CheckNewRequest(CurrentUserId,
-            new BookedHoliday(input.FromDate, input.ToDate, input.Account, IsPending: true , FromTime: input.FromTime, ToTime: input.ToTime));
+            new BookedHoliday(input.FromDate, input.ToDate, input.Account, IsPending: true, FromTime: input.FromTime, ToTime: input.ToTime));
 
         if (check is null)
             return Problem(title: "User not found", statusCode: StatusCodes.Status404NotFound);
@@ -135,8 +148,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
 
         await db.InsertAsync(request);
 
-        var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.Comment, request.DecisionComment, request.FromTime, request.ToTime);
-        return Created($"api/holiday-requests/{request.Id}", dto);
+        return Created($"api/holiday-requests/{request.Id}", ToDto(request));
     }
 
     [HttpPost("{id:guid}/cancel")]
@@ -162,7 +174,6 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         return NoContent();
     }
 
-        // POST api/holiday-requests/{id}/cancellation-request
     // An approved holiday can only be cancelled through accounting, and only before it starts.
     [HttpPost("{id:guid}/cancellation-request")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -203,4 +214,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         return NoContent();
     }
 
+    private static HolidayRequestDto ToDto(HolidayRequest r, CancellationRequest? c = null) =>
+        new(r.Id, r.Account, r.FromDate, r.ToDate, r.Hours, r.Status,
+            r.Comment, r.DecisionComment, r.FromTime, r.ToTime, c?.Status, c?.DecisionComment);
 }

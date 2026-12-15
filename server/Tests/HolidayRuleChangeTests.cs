@@ -84,4 +84,28 @@ public class HolidayRuleChangeTests(ApiFixture fixture) : IClassFixture<ApiFixtu
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+    [Theory]
+    [InlineData(HolidayRuleKeys.MainHolidayDays)]
+    [InlineData(HolidayRuleKeys.NoticeMonthsMainHoliday)]
+    [InlineData(HolidayRuleKeys.NoticeMonthsOtherHoliday)]
+    public async Task A_fractional_value_for_a_whole_number_rule_gives_400(string key)
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.PostAsJsonAsync("/api/holiday-rules",
+            Value(key, 2.5m, "2035-01-01"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_zero_main_holiday_duration_gives_400()
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.PostAsJsonAsync("/api/holiday-rules",
+            Value(HolidayRuleKeys.MainHolidayDays, 0m, "2035-01-01"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }

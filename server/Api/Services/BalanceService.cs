@@ -14,7 +14,7 @@ public class BalanceService(AppDataConnection db)
         var data = await Load(userId);
         return data?.On(date);
     }
-    
+
     // The ledger per month up to a date. Returns null when the user does not exist.
     public async Task<Ledger?> LedgerForUser(Guid userId, DateOnly upTo)
     {
@@ -23,7 +23,7 @@ public class BalanceService(AppDataConnection db)
             ? null
             : HolidayLedger.Calculate(upTo, data.EmploymentStart, data.Schedule, data.Rules, data.Bookings, data.Holidays, data.Transfers);
     }
-    
+
     // Remaining holiday of every employee on a date.
     // Accounting and the system owner log in with separate accounts, so they are left out.
     // Each balance comes from ForUser, so the numbers match "my balance".
@@ -42,6 +42,23 @@ public class BalanceService(AppDataConnection db)
         return result;
     }
 
+    public async Task<HolidayValidationRules> GetValidationRules(DateOnly date)
+    {
+        var rules = (await db.HolidayRules.ToListAsync())
+            .Select(r => new RuleValue(r.Key, r.Value, r.ValidFrom))
+            .ToList();
+
+        return new HolidayValidationRules(
+            (int)(HolidayRuleLookup.ValueOn(
+                rules, HolidayRuleKeys.MainHolidayDays, date) ?? 15m),
+
+            (int)(HolidayRuleLookup.ValueOn(
+                rules, HolidayRuleKeys.NoticeMonthsMainHoliday, date) ?? 3m),
+
+            (int)(HolidayRuleLookup.ValueOn(
+                rules, HolidayRuleKeys.NoticeMonthsOtherHoliday, date) ?? 1m)
+        );
+    }
     // The numbers the rules in Create need, as if the new request already existed.
     public async Task<BalanceCheck?> CheckNewRequest(Guid userId, BookedHoliday request)
     {
@@ -60,7 +77,7 @@ public class BalanceService(AppDataConnection db)
 
         return new BalanceCheck(account.AvailableDays, withRequest.On(august31).Weeks1To5.AvailableDays, maxDebtDays);
     }
-    
+
     // What a transfer request needs: hours available in each account today, the length of a day, and the transfer limit.
     public async Task<TransferCheck?> CheckTransfer(Guid userId, DateOnly today)
     {
@@ -73,7 +90,7 @@ public class BalanceService(AppDataConnection db)
 
         return new TransferCheck(balance.Weeks1To5.AvailableHours, balance.Week6.AvailableHours, dayHours, maxDays);
     }
-    
+
     // Hours of one account that expire on a date. Null when the user does not exist.
     public async Task<decimal?> ExpiringHours(Guid userId, string account, DateOnly expiresOn)
     {

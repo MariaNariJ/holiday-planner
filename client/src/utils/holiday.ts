@@ -1,11 +1,53 @@
-﻿import type { Account } from '../types'
+﻿import type { Account, WorkDay, WorkSchedulePeriod } from '../types'
 
 // Business Esbjerg work schedule: hours per weekday (0 = Sunday, 6 = Saturday)
-const hoursPerWeekday = [0, 7.5, 7.5, 7.5, 7.5, 7, 0]
+function getWorkingHours(
+    date: Date,
+    schedules: WorkSchedulePeriod[],
+): number {
+    const isoDate = toIsoDate(date)
 
-// Max debt for weeks 1–5: 1 week
-const MaxDebtHours = 37
+    const schedule = schedules.find((s) =>
+        s.validFrom <= isoDate &&
+        (!s.validTo || isoDate <= s.validTo)
+    )
 
+    if (!schedule) return 0
+
+    const weekdays: WorkDay[] = [
+        null,
+        schedule.monday,
+        schedule.tuesday,
+        schedule.wednesday,
+        schedule.thursday,
+        schedule.friday,
+        null,
+    ]
+
+    const day = weekdays[date.getDay()]
+
+    return day ? partDayHours(day.from, day.to) : 0
+}
+export function getWeeklyHours(
+    date: string,
+    schedules: WorkSchedulePeriod[],
+): number {
+    const schedule = schedules.find((s) =>
+        s.validFrom <= date &&
+        (!s.validTo || date <= s.validTo)
+    )
+
+    if (!schedule) return 0
+
+    return [
+        schedule.monday,
+        schedule.tuesday,
+        schedule.wednesday,
+        schedule.thursday,
+        schedule.friday,
+    ].reduce((total, day) =>
+        total + (day ? partDayHours(day.from, day.to) : 0), 0)
+}
 
 // "2026-12-29" from a Date, using local time
 function toIsoDate(date: Date): string {
@@ -15,7 +57,12 @@ function toIsoDate(date: Date): string {
 }
 
 // holidays = dates like "2026-12-24" (public holidays and company days off from the API)
-export function calculateHolidayHours(fromDate: string, toDate: string, holidays: string[]) {
+export function calculateHolidayHours(
+    fromDate: string,
+    toDate: string,
+    holidays: string[],
+    schedules: WorkSchedulePeriod[],
+) {
     const result = { days: 0, hours: 0 }
     if (!fromDate || !toDate || toDate < fromDate) return result
 
@@ -23,13 +70,14 @@ export function calculateHolidayHours(fromDate: string, toDate: string, holidays
     const end = new Date(`${toDate}T00:00:00`)
 
     while (current <= end) {
-        const hours = hoursPerWeekday[current.getDay()]
+        const hours = getWorkingHours(current, schedules)
         const isHoliday = holidays.includes(toIsoDate(current))
 
         if (hours > 0 && !isHoliday) {
             result.days++
             result.hours += hours
         }
+
         current.setDate(current.getDate() + 1)
     }
 
@@ -40,7 +88,19 @@ export type RuleCheck = { ok: boolean; text: string }
 
 function addMonths(date: Date, months: number): Date {
     const copy = new Date(date)
+    const day = copy.getDate()
+
+    copy.setDate(1)
     copy.setMonth(copy.getMonth() + months)
+
+    const lastDay = new Date(
+        copy.getFullYear(),
+        copy.getMonth() + 1,
+        0
+    ).getDate()
+
+    copy.setDate(Math.min(day, lastDay))
+
     return copy
 }
 export type RequestRules = {
@@ -49,6 +109,8 @@ export type RequestRules = {
     noticeMonthsOtherHoliday: number
     mainHolidayStartMonth: number
     mainHolidayEndMonth: number
+    maxDebtDays: number
+    week6Deadline: string | null
 }
 
 export const defaultRequestRules: RequestRules = {
@@ -57,6 +119,8 @@ export const defaultRequestRules: RequestRules = {
     noticeMonthsOtherHoliday: 1,
     mainHolidayStartMonth: 5,
     mainHolidayEndMonth: 9,
+    maxDebtDays: 0,
+    week6Deadline: null,
 }
 export function checkRequest(
     account: Account,
@@ -67,10 +131,10 @@ export function checkRequest(
     available: number,
     today = new Date(),
     rules: RequestRules = defaultRequestRules,
+    weeklyHours: number = 0,
 ): RuleCheck[] {
     const checks: RuleCheck[] = []
     const from = new Date(`${fromDate}T00:00:00`)
-    const to = new Date(`${toDate}T00:00:00`)
     today = new Date(today.getTime())
     today.setHours(0, 0, 0, 0)
 
@@ -109,23 +173,37 @@ export function checkRequest(
     } else {
         checks.push({ ok: true, text: 'The 6th week is placed at your request' })
 
-        // 3. The 6th week can't cross 30 April (a new holiday year starts 1 May)
-        const sameYear = from.getMonth() >= 4 ? from.getFullYear() : from.getFullYear() - 1
-        const lastDay = new Date(sameYear + 1, 3, 30)
-        if (to > lastDay) {
-            checks.push({ ok: false, text: "A 6th-week request can't cross 30 April. Split it in two" })
+        // 3. Check the applicable sixth-week deadline
+        if (rules.week6Deadline && toDate > rules.week6Deadline) {
+            checks.push({
+                ok: false,
+                text: `The 6th week must end on or before ${rules.week6Deadline}`,
+            })
         }
     }
 
-    // 4. Weeks 1–5 may go up to 1 week into debt
-    const allowedDebt = account === 'weeks_1_5' ? MaxDebtHours : 0
+    // 4. Check the balance and configurable debt limit
+    const allowedDebt = account === 'weeks_1_5'
+        ? rules.maxDebtDays * (weeklyHours / 5)
+        : 0
+
     const after = available - hours
+
     if (after >= 0) {
-        checks.push({ ok: true, text: 'Your balance covers the request' })
+        checks.push({
+            ok: true,
+            text: 'Your balance covers the request',
+        })
     } else if (after >= -allowedDebt) {
-        checks.push({ ok: true, text: `Uses ${(-after).toFixed(2)} h of holiday debt (max 1 week)` })
+        checks.push({
+            ok: true,
+            text: `Uses ${(-after).toFixed(2)} h of holiday debt`,
+        })
     } else {
-        checks.push({ ok: false, text: `Not enough hours: ${(-after - allowedDebt).toFixed(2)} h short` })
+        checks.push({
+            ok: false,
+            text: `Not enough hours: ${(-after - allowedDebt).toFixed(2)} h short`,
+        })
     }
 
     return checks

@@ -10,6 +10,7 @@ import formStyles from '../styles/NewRequestPanel.module.css'
 const ruleInfo: Record<string, { label: string; unit: string }> = {
     weeks_1_5_days_per_month: { label: 'Weeks 1–5: earned per month', unit: 'days' },
     week_6_hours_per_month: { label: '6th week: earned per month (full-time)', unit: 'hours' },
+    full_time_weekly_hours: { label: 'Full-time weekly working hours', unit: 'hours' },
     main_holiday_days: { label: 'Main holiday length', unit: 'days' },
     notice_months_main_holiday: { label: 'Notice for main holiday', unit: 'months' },
     notice_months_other_holiday: { label: 'Notice for other holiday', unit: 'months' },

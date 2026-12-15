@@ -20,7 +20,9 @@ export function formatDate(iso: string): string {
     return dateFormat.format(new Date(iso))
 }
 
-// 37 hours a week counts as full-time
-export function workTime(weeklyHours: number): string {
-    return weeklyHours >= 37 ? 'Full-time' : `Part-time (${weeklyHours} h/week)`
+// Full-time status follows the configured weekly hours
+export function workTime(weeklyHours: number, fullTimeWeeklyHours = 37): string {
+    return weeklyHours >= fullTimeWeeklyHours
+        ? 'Full-time'
+        : `Part-time (${weeklyHours} h/week)`
 }

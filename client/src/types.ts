@@ -42,7 +42,7 @@ export type Employee = {
     email: string
     role: Role
     employmentStart: string // "2024-01-01"
-    weeklyHours: number // 37 = full-time
+    weeklyHours: number // Actual weekly working hours
 }
 
 // One working day, times as "HH:mm". null = does not work that day.

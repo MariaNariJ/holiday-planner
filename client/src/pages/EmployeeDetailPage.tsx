@@ -1,8 +1,8 @@
 ﻿import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { loadEmployee, loadWorkSchedules } from '../api/employees'
-import type { Employee, Role, WeekSchedule, WorkSchedulePeriod } from '../types'
-import { formatDate } from '../utils/format'
+import type { Employee, WeekSchedule, WorkSchedulePeriod } from '../types'
+import { formatDate, roleLabel } from '../utils/format'
 import { defaultSchedule, weeklyHours } from '../utils/employee'
 import { todayIso } from '../utils/requests'
 import { getUserRole } from '../utils/auth'
@@ -11,15 +11,7 @@ import AddPeriodPanel from '../components/AddPeriodPanel'
 import styles from '../styles/EmployeeDetailPage.module.css'
 import LedgerTable from '../components/LedgerTable'
 
-// Role as text
-const roleLabels: Record<Role, string> = {
-    employee: 'Employee',
-    accounting: 'Accounting',
-    system_owner: 'System owner',
-}
-
 export default function EmployeeDetailPage() {
-    // Id from the URL
     const { id } = useParams()
     const [employee, setEmployee] = useState<Employee | null>(null)
     const [periods, setPeriods] = useState<WorkSchedulePeriod[]>([])
@@ -27,11 +19,10 @@ export default function EmployeeDetailPage() {
     const [error, setError] = useState<string | null>(null)
     const [isAdding, setIsAdding] = useState(false)
     const [notice, setNotice] = useState<string | null>(null)
-    // Accounting and system owner may add periods (stakeholder clarification)
+    // Accounting and system owner can add periods 
     const role = getUserRole()
     const canEdit = role === 'system_owner' || role === 'accounting'
 
-    // Load the person, then their schedule
     useEffect(() => {
         if (!id) return
         let ignore = false
@@ -60,7 +51,6 @@ export default function EmployeeDetailPage() {
         }
     }, [id])
 
-    // Current and next period
     const current = periods.find((p) => p.isCurrent)
     const today = todayIso()
     const next = periods.filter((p) => p.validFrom > today).at(-1)
@@ -68,7 +58,7 @@ export default function EmployeeDetailPage() {
     // Newest period comes first
     const latest = periods[0]
 
-    // New period starts with the latest times; only the days, not id or dates
+    // A new period starts with the latest times
     const startSchedule: WeekSchedule = latest
         ? {
             monday: latest.monday,
@@ -104,11 +94,10 @@ export default function EmployeeDetailPage() {
                 <p className={styles.empty} role="alert">{error}</p>
             ) : (
                 <>
-                    {/* Name and key facts */}
                     <section className={styles.card}>
                         <h1 className={styles.title}>{employee.fullName}</h1>
                         <p className={styles.subtitle}>
-                            {employee.email} · {roleLabels[employee.role]}
+                            {employee.email} · {roleLabel[employee.role]}
                         </p>
                         <dl className={styles.facts}>
                             <div className={styles.fact}>
@@ -126,7 +115,6 @@ export default function EmployeeDetailPage() {
                         </dl>
                     </section>
 
-                    {/* Schedule periods */}
                     <section className={styles.card}>
                         <div className={styles.sectionHeader}>
                             <h2 className={styles.sectionTitle}>Work schedule</h2>
@@ -147,13 +135,11 @@ export default function EmployeeDetailPage() {
                         <WorkScheduleHistory periods={periods} />
                     </section>
 
-                    {/* Earned, used and left month by month */}
                     <section className={styles.card}>
                         <h2 className={styles.sectionTitle}>Holiday ledger</h2>
                         {id && <LedgerTable userId={id} />}
                     </section>
-                    
-                    {/* Only shown while adding */}
+
                     {isAdding && id && (
                         <AddPeriodPanel
                             userId={id}

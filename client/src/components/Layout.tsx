@@ -4,6 +4,8 @@ import { api } from '../api/client'
 import { loadPendingCancellations } from '../api/cancellations'
 import { loadPendingTransfers } from '../api/transfers'
 import { getUserName, getUserRole, isAuthenticated } from '../utils/auth'
+import { roleLabel } from '../utils/format'
+import type { Role } from '../types'
 
 // What the layout shares with the pages inside it
 export type LayoutContext = { refreshPendingCount: () => void }
@@ -16,7 +18,7 @@ export default function Layout() {
     const userName = getUserName()
     const [pendingCount, setPendingCount] = useState<number | null>(null)
 
-    // Ask the API how many requests are waiting; only accounting needs it
+    // Ask the API how many requests are waiting 
     const refreshPendingCount = useCallback(() => {
         if (!isAccounting) return
         // Requests, cancellations and transfers
@@ -27,7 +29,6 @@ export default function Layout() {
             .catch(() => setPendingCount(null))
     }, [isAccounting])
 
-    // Load the count once when the layout is shown
     useEffect(() => {
         refreshPendingCount()
     }, [refreshPendingCount])
@@ -45,10 +46,7 @@ export default function Layout() {
     const context: LayoutContext = { refreshPendingCount }
 
     const isEmployee = role === 'employee'
-    // Role shown under the name
-    const roleLabel = isAccounting ? 'Accounting' : isSystemOwner ? 'System owner' : 'Employee'
 
-    // Same sidebar for every role; the links depend on the role
     return (
         <div className="shell">
             <aside className="sidebar">
@@ -70,7 +68,6 @@ export default function Layout() {
                             {pendingCount ? <span className="badge">{pendingCount}</span> : null}
                         </NavLink>
                     )}
-                    {/* Who is away */}
                     {(isEmployee || isAccounting) && <NavLink to="/team-calendar">Team calendar</NavLink>}
                     {(isAccounting || isSystemOwner) && <NavLink to="/employees">Employees</NavLink>}
                     {isAccounting && <NavLink to="/liability">Holiday liability</NavLink>}
@@ -78,10 +75,9 @@ export default function Layout() {
                     {isSystemOwner && <NavLink to="/rules">Holiday rules</NavLink>}
                 </nav>
                 <div className="sidebarFooter">
-                    {/* Who is logged in */}
                     <p className="userInfo">
                         <span className="userName">{userName ?? 'Signed in'}</span>
-                        <span className="userRole">{roleLabel}</span>
+                        <span className="userRole">{roleLabel[role as Role]}</span>
                     </p>
                     <button type="button" onClick={handleLogout}>
                         Sign out

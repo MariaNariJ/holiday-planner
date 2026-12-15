@@ -1,4 +1,4 @@
-﻿import type { Account } from '../types'
+﻿import type { Account, Role } from '../types'
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
@@ -15,6 +15,13 @@ export const accountLabel: Record<Account, string> = {
     weeks_1_5: 'Weeks 1–5',
     week_6: '6th holiday week',
 }
+
+export const roleLabel: Record<Role, string> = {
+    employee: 'Employee',
+    accounting: 'Accounting',
+    system_owner: 'System owner',
+}
+
 // "1 Jan 2024" instead of "2024-01-01"
 export function formatDate(iso: string): string {
     return dateFormat.format(new Date(iso))

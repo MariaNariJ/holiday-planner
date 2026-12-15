@@ -79,10 +79,6 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
                 $"{accountName} must be transferred before {deadline:d MMMM}.");
         }
 
-        if (!isWeek6 && dto.Hours > check.MaxDays * check.DayHours)
-            return BadRequest(
-                $"You can transfer at most {check.MaxDays} days from weeks 1-5.");
-
         var nextExpiry = await balances.NextTransferableExpiry(
             userId, dto.Account, today);
 
@@ -90,6 +86,28 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
             return BadRequest("There is no unused holiday eligible for transfer.");
 
         var expiresOn = nextExpiry.Value;
+        if (!isWeek6)
+        {
+            var schedules = await db.WorkSchedules
+                .Where(s => s.UserId == userId)
+                .ToListAsync();
+
+            var schedule = WorkScheduleMapping.ToScheduleHours(schedules);
+            var dayHours = schedule.WeeklyHours(expiresOn) / 5;
+
+            var transferredHours = await db.TransferRequests
+                .Where(r => r.RequestedBy == userId
+                            && r.Account == dto.Account
+                            && r.ExpiresOn == expiresOn
+                            && r.Status == "approved")
+                .SumAsync(r => (decimal?)r.Hours) ?? 0m;
+
+            var maxHours = Math.Round(check.MaxDays * dayHours, 2);
+
+            if (transferredHours + dto.Hours > maxHours)
+                return BadRequest(
+                    $"You can transfer at most {check.MaxDays} days in total from weeks 1-5 per holiday period.");
+        }
 
         // Only holiday that would otherwise expire on that date can be moved
         var expiring = Math.Round(await balances.ExpiringHours(userId, dto.Account, expiresOn) ?? 0m, 2);

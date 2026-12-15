@@ -13,10 +13,8 @@
     padding: 12px 14px;
 }
 
-/* Current stands out */
 .current { border: 2px solid #2e7d4f; }
 
-/* Past is quieter */
 .past { color: var(--muted); }
 
 .head {
@@ -35,7 +33,6 @@
     color: var(--muted);
 }
 
-/* Status badges */
 .badge {
     font-size: 12px;
     font-weight: 600;
@@ -46,7 +43,6 @@
 .upcomingBadge { background: #e6eef7; color: var(--navy); }
 .pastBadge { background: var(--cream); color: var(--muted); }
 
-/* Mon to Fri, wraps on small screens */
 .days {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));

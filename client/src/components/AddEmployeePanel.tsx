@@ -20,23 +20,16 @@ export default function AddEmployeePanel({ onClose, onCreated }: Props) {
     // We start with the normal 37-hour week, so most new employees need no changes
     const [schedule, setSchedule] = useState<WeekSchedule>(defaultSchedule)
     const [temporaryPassword, setTemporaryPassword] = useState('')
-    // Errors are hidden until the first submit, so the form isn't red from the start
+    // Errors are hidden until the first submit
     const [showErrors, setShowErrors] = useState(false)
     const [isSending, setIsSending] = useState(false)
     const [serverErrors, setServerErrors] = useState<string[]>([])
-    
-    const input: NewEmployee = {
-        fullName,
-        email,
-        role,
-        employmentStart,
-        schedule,
-        temporaryPassword,
-    }
+
+    const input: NewEmployee = { fullName, email, role, employmentStart, schedule, temporaryPassword }
     const errors = validateEmployee(input)
     const isValid = Object.keys(errors).length === 0
 
-    // Close the panel when the user presses Escape
+    // Escape closes the panel
     useEffect(() => {
         function handleKey(event: KeyboardEvent) {
             if (event.key === 'Escape') onClose()
@@ -44,8 +37,7 @@ export default function AddEmployeePanel({ onClose, onCreated }: Props) {
         window.addEventListener('keydown', handleKey)
         return () => window.removeEventListener('keydown', handleKey)
     }, [onClose])
-
-    // Links an input to its error text, so screen readers read the error too
+    
     function errorId(field: keyof NewEmployee) {
         return showErrors && errors[field] ? `${field}-error` : undefined
     }
@@ -54,7 +46,7 @@ export default function AddEmployeePanel({ onClose, onCreated }: Props) {
         const id = errorId(field)
         return id ? <p id={id} className={styles.blocked}>{errors[field]}</p> : null
     }
-    
+
     async function handleSubmit(event: FormEvent) {
         event.preventDefault()
         setShowErrors(true)
@@ -66,7 +58,6 @@ export default function AddEmployeePanel({ onClose, onCreated }: Props) {
         try {
             onCreated(await createEmployee(input))
         } catch (error) {
-            // For example: the email is already used
             setServerErrors(readServerErrors(error))
         } finally {
             setIsSending(false)

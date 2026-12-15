@@ -19,7 +19,6 @@ type Props = {
 export default function AddPeriodPanel({ userId, startSchedule, latestValidFrom, onClose, onAdded }: Props) {
     const [validFrom, setValidFrom] = useState('')
     const [schedule, setSchedule] = useState<WeekSchedule>(startSchedule)
-    // Errors hidden until first try
     const [showErrors, setShowErrors] = useState(false)
     // Second step: check before saving
     const [isConfirming, setIsConfirming] = useState(false)
@@ -38,14 +37,12 @@ export default function AddPeriodPanel({ userId, startSchedule, latestValidFrom,
         return () => window.removeEventListener('keydown', handleKey)
     }, [onClose])
 
-    // Step 1: check the form, then show the summary
     function handleContinue(event: FormEvent) {
         event.preventDefault()
         setShowErrors(true)
         if (isValid) setIsConfirming(true)
     }
 
-    // Step 2: save
     async function handleSave() {
         if (isSending) return
         setIsSending(true)
@@ -54,7 +51,6 @@ export default function AddPeriodPanel({ userId, startSchedule, latestValidFrom,
         try {
             onAdded(await addWorkSchedule(userId, validFrom, schedule))
         } catch (error) {
-            // For example 409: a newer period exists
             setServerErrors(readServerErrors(error))
         } finally {
             setIsSending(false)
@@ -82,7 +78,6 @@ export default function AddPeriodPanel({ userId, startSchedule, latestValidFrom,
                 <div className={styles.body}>
                     {isConfirming ? (
                         <>
-                            {/* Summary before saving */}
                             <p>
                                 <strong>From {formatDate(validFrom)}</strong> · {Number(weeklyHours(schedule).toFixed(2))} hours a week
                             </p>

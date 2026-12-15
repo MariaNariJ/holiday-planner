@@ -2,7 +2,6 @@
     margin: 0 0 20px;
 }
 
-/* Tabs */
 .tabs {
     display: flex;
     gap: 4px;
@@ -148,23 +147,19 @@
     transition: transform 0.15s;
 }
 
-/* Arrow up when open */
 .detailsButton[aria-expanded="true"] .chevron { transform: rotate(180deg); }
 
-/* Details row */
 .table .detailsRow td {
     padding: 0 16px 16px;
     border-top: none;
 }
 
-/* Boxes side by side */
 .details {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
 }
 
-/* Same width as My holiday */
 .commentBox,
 .reasonBox {
     flex: 1 1 220px;
@@ -176,13 +171,11 @@
     border-radius: 0 8px 8px 0;
 }
 
-/* Employee comment */
 .commentBox {
     background: var(--cream);
     border-left: 3px solid var(--rust);
 }
 
-/* Deny reason */
 .reasonBox {
     background: #fbe6e6;
     border-left: 3px solid #9b1c1c;
@@ -204,7 +197,6 @@
     overflow-wrap: anywhere;
 }
 
-/* Deny form */
 .denyInput {
     font: inherit;
     font-size: 14px;
@@ -246,7 +238,6 @@
 
 .denyConfirm:disabled { opacity: 0.6; cursor: default; }
 
-/* Error */
 .error {
     margin: 0 0 12px;
     padding: 10px 14px;
@@ -255,13 +246,11 @@
     color: #9b1c1c;
 }
 
-/* Fades while loading */
 .loading {
     opacity: 0.5;
     transition: opacity 0.15s;
 }
 
-/* Screen readers only */
 .srOnly {
     position: absolute;
     width: 1px;
@@ -271,9 +260,6 @@
     white-space: nowrap;
 }
 
-/* Cancellation requests above new requests */
-
-/* Cancellation requests: closed card under new requests */
 .cancellations {
     margin-top: 1.5rem;
     background: #fff;
@@ -305,7 +291,6 @@
     border-bottom: 1px solid var(--border);
 }
 
-/* Arrow up when open */
 .cancellations[open] .chevron {
     transform: rotate(180deg);
 }
@@ -321,7 +306,6 @@
     font-weight: 600;
 }
 
-/* Number of waiting cancellations */
 .count {
     min-width: 1.4rem;
     padding: 0 0.4rem;
@@ -337,7 +321,6 @@
     color: var(--muted);
 }
 
-/* Times for part of a day */
 .partDay {
     display: block;
     font-size: 13px;

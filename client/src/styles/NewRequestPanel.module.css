@@ -1,5 +1,4 @@
-﻿/* Dark see-through layer behind the panel */
-.overlay {
+﻿.overlay {
     position: fixed;
     inset: 0;
     background: rgba(13, 45, 79, 0.35);
@@ -96,9 +95,6 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 }
 .negative { color: #9B1C1C; }
 
-.placeholder { margin: 0; color: var(--muted); font-size: 14px; }
-
-/* Rule check list */
 .checks {
     list-style: none;
     margin: 0;
@@ -126,7 +122,6 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .iconOk  { background: #E5F3EA; color: #1B6332; }
 .iconBad { background: #FBE6E6; color: #9B1C1C; }
 
-/* Bottom: message + buttons */
 .bottomStack {
     display: flex;
     flex-direction: column;
@@ -205,7 +200,6 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
     grid-column: span 2;
 }
 
-/* Colleagues away; information only */
 .alsoAway {
     margin-top: 1rem;
     padding: 0.75rem 1rem;
@@ -232,13 +226,11 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
     font-weight: 600;
 }
 
-/* "and N more" */
 .alsoAwayMore {
     margin: 0.25rem 0 0;
     color: #6b7280;
 }
 
-/* Part of a day */
 .checkbox {
     display: flex;
     align-items: center;

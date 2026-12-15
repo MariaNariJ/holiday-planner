@@ -27,8 +27,8 @@ Business Esbjerg is a business development council for the Esbjerg area. Like al
 ## Links
 | What | Link |
 |------|----|
-| Client (web application) | [https://holiday-planner-client.onrender.com/login) |
-| API documentation (Swagger) | [https://holiday-planner-ab6b.onrender.com/swagger/index.html#/) |
+| Client (web application) | [holiday-planner-client.onrender.com](https://holiday-planner-client.onrender.com/login) |
+| API documentation (Swagger) | [Swagger](https://holiday-planner-ab6b.onrender.com/swagger/index.html) |
 
 The system runs on Render's free plan. If no one has used it for a while, it goes to sleep. The first request can then take up to a minute. After that it works without any issues. 
 ### Test users
@@ -97,6 +97,15 @@ What works in the app right now and which bug we know about
 ### Known bugs:
 
 ## Testing strategy
+In our project we mostly used a test-last **(TL)** approach. This means that we built the features first and wrote tests afterwards to make sure they worked correctly as part of the same pull request. 
+
+One of the reasons we did this was because we knew is was possible there could be made changes in the requirements. At our meeting with Business Esbjerg on 16 November, some rules changed **for example** the working hours were not fixed at 37 hours per week, but each employee should get their own working schedule that can change over time (full time to part time), and holiday liability should be shown in hours instead of money. Employees should also be able to request part of a day, which came up in our meeting itself, but is not in the clarifications. 
+So for us it made most sense to build the features first and write the tests once we fully knew how they would work. 
+
+The other reason is that we also made changes ourselves when testing features and reviewing each other's work. We often found better ways to do things and changed both code and design, so because of this, writing tests first would mean changing them lots of times. 
+
+When we ran into a bug, we also added a test to make sure it wouldn't happen again. For example we added `DanishDateTests` after figuring out that "today" was calculated in UTC instead of Danish time. It didn't matter until we built the transfer feature, where the date determines whether a request is accepted.
+
 ### Backend
 
 The server has 333 automated tests (xUnit). They run on every pull request in CI, and we only merge when all checks are green.
@@ -109,6 +118,28 @@ The server has 333 automated tests (xUnit). They run on every pull request in CI
 | Stable dates | All tests that depend on dates | Tests use fixed or far-future dates, or insert data straight into the database, so they do not break when the calendar moves on or when the notice rules in "create request" change |
 
 **Why we chose this approach.** The holiday rules are the risky part of the app, so we kept them in `Core` where they are easy to test without a database. For the endpoints we used a real database instead of mocking it, because the SQL, the constraints and the authorization are the things that actually go wrong.
+
+### Frontend
+The client's unit tests (`bun test`) test the helper functions in `utils`, for example the team calendar, the balance checks, reading the token and filtering requests. We chose to move the logic out of the components to make it easier to test without a browser. The server still has the final say, while the client checks just give the user quick feedback before sending a request. 
+
+### End-to-end tests
+We use Playwright to test the client, API, and database together in a browser. The tests cover the main flows, such as logging in, accounting denying a request and the employee seeing the reason, the team calendar, holiday liability and transfers. The tests both work locally and in CI, where the database starts with only the seed data. 
+
+### Continuous integration
+GitHub Actions was set up in the beginning of the project, where we then added more to it along the way. It now automatically runs the server tests, client tests, lint, production build and E2E tests every time we push changes or create a pull request to main. 
+
+### Testing during code review 
+Before approving a pull request, the reviewer tests the changes in the browser by pulling the branch to see if everything works as it should. This helped us to test things, that the author might not have thought of initially and also find things that we missed or small things that could have been done better, even when all automated tests passed.
+
+### How to run the tests
+
+| What | Command | Run from | Needs |
+|---|---|---|---|
+| Server tests | `dotnet test` | the root | Docker running (Testcontainers) |
+| Client tests | `bun run test` | `client` | Nothing |
+| Lint | `bun run lint` | `client` | Nothing |
+| Type check and build | `bun run build` | `client` | Nothing |
+| E2E tests | `bun run test:e2e` | `client` | The database and API running, and `E2E_PASSWORD` set |
 
 ## Way of working
 For mangaging this exam project we planned and tracked it on a GitHub Project board, it's linked to the repository's issues and pull requests. 

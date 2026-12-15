@@ -82,7 +82,63 @@ flowchart LR
 | CI | GitHub Actions runs the client, end-to-end and server checks on every pull request. |
 
 ## How to run the project
-How to run the app step by step 
+
+**You need:** Docker Desktop, the .NET 10 SDK and Bun.
+
+**1. Start the database**
+
+Copy `.env.example` to `.env` in the root and choose a database password. Then:
+
+```shell
+docker compose up -d
+```
+
+The first time, Docker runs `db/schema.sql` and `db/seed.sql`, so the database starts with the holiday rules and the test users.
+
+**2. Set the secrets for the API**
+
+The secrets are not in the repository (see [Secrets](#secrets)). From the root, run:
+
+```shell
+cd server/Api
+dotnet user-secrets set "Jwt:Key" "<a random text of at least 32 characters>"
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=holiday;Username=holiday;Password=<the password from .env>"
+```
+
+**3. Start the API**
+
+```shell
+dotnet run
+```
+
+The API runs on `http://localhost:5228`, and Swagger is at `http://localhost:5228/swagger`.
+
+**4. Start the client**
+
+In a new terminal, from the root:
+
+```shell
+cd client
+bun install
+bun run dev
+```
+
+Open `http://localhost:5173` and log in with one of the test users.
+
+**5. Import the public holidays**
+
+After the first start, log in as the system owner and import the public holidays on the **Days off** page. Until then, public holidays count as normal working days.
+
+**Reset the database**
+
+The seed data only runs on an empty database. To start over:
+
+```shell
+docker compose down -v
+docker compose up -d
+```
+
+`-v` deletes the database volume, so all local data is lost.
 
 ## Holiday rules
 Explain the holiday rules from the Danish Holiday Act and the 6th holiday week and how our app follows them
@@ -167,21 +223,19 @@ The server refuses to start if the JWT key or the connection string is missing.
 
 - **Team calendar:** Everyone can see who is away, month by month.
 - **Accounting:** Can manage all requests with a filter for holiday, cancellations and transfers, and also see which ones are still pending and handled. Can also view each employee's ledger on any date, their work schedule periods including possible to add a new period, the holiday liability for each employee and the whole company, and the team calendar.
-- **System owner:** Can create employees and set their workschedule, change holiday rules with a start date, and manage public holidays and company days off, and also change holiday rules: **(to be continued)**
+- **System owner:** Can create employees and set their work schedule, manage public holidays and company days off, and change the holiday rules with a start date, either one at a time or by applying a ready-made preset.
 - The client and API are deployed on Render, and the database on Neon
-
+- **Work schedule changes:** When an employee's schedule changes, the remaining holiday keeps the same number of days, and only the hours are calculated again with the new day length.
 ### Not done
 These parts of the case are not handled yet:
 
 - Illness before or during a holiday
 - Leaving the company (there is no end date for an employee)
-- Rule presets (choosing a ready-made set of rules that the system owner can then adjust). Each rule can be changed on its own with a start date, but there are no sets to choose from.
-- Flagging holiday that is about to expire
+- Warnings for holiday that is about to expire. The next expiry date is shown on each balance card, but the system does not flag balances that must be taken, transferred or paid out.
 
 ### Known bugs
-- An employee can request the same days twice.
 - In the team calendar, a part-day absence is shown as a whole day. It could be shown as a half-filled square with the times on hover.
-- **to be continued**
+- When requesting part of a day, the form does not check the times against the working hours. It shows green checks, and the server then rejects the request with the reason.
 
 ## Testing strategy
 In our project we mostly used a test-last **(TL)** approach. This means that we built the features first and wrote tests afterwards to make sure they worked correctly as part of the same pull request. 
@@ -203,6 +257,8 @@ The server has automated tests (xUnit). They run on every pull request in CI, an
 | Integration tests | Every endpoint | Tested through the real API against a real PostgreSQL database, started automatically with Testcontainers from the same `schema.sql` we use in development. Every test class gets its own database, so tests cannot affect each other |
 | Authorization tests | Restricted endpoints | Tested with a logged-in employee, the accountant and the system owner. We check that an employee gets 403 and a missing token gets 401 |
 | Stable dates | All tests that depend on dates | Tests use fixed or far-future dates, or insert data straight into the database, so they do not break when the calendar moves on or when the notice rules in "create request" change |
+
+The tests for login, roles and "own data only" are listed under [Authentication and authorization](#authentication-and-authorization).
 
 **Why we chose this approach.** The holiday rules are the part of the app most likely to contain mistakes. So we put them in plain functions in `Core`. That way, they can be tested quickly without a database. The endpoints are different. Most of what can break there is outside the C# code: the SQL queries, the database constraints, and the login and permissions. A mock database would only repeat what we expected, so it could not catch those mistakes. That is why the endpoint tests run against a real PostgreSQL database with the same schema as in development.
 

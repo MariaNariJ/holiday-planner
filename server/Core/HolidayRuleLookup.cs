@@ -5,6 +5,7 @@ public static class HolidayRuleKeys
 {
     public const string Weeks1To5DaysPerMonth = "weeks_1_5_days_per_month";
     public const string Week6HoursPerMonth = "week_6_hours_per_month";
+    public const string FullTimeWeeklyHours = "full_time_weekly_hours";
     public const string MainHolidayDays = "main_holiday_days";
     public const string NoticeMonthsMainHoliday = "notice_months_main_holiday";
     public const string NoticeMonthsOtherHoliday = "notice_months_other_holiday";
@@ -13,7 +14,7 @@ public static class HolidayRuleKeys
 
     public static readonly string[] All =
     [
-        Weeks1To5DaysPerMonth, Week6HoursPerMonth, MainHolidayDays,
+        Weeks1To5DaysPerMonth, Week6HoursPerMonth, FullTimeWeeklyHours, MainHolidayDays,
         NoticeMonthsMainHoliday, NoticeMonthsOtherHoliday, MaxDebtDays, MaxTransferDays,
     ];
 }

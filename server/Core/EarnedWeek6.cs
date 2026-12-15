@@ -2,10 +2,6 @@
 
 public static class EarnedWeek6
 {
-    // Full-time week and day
-    private const decimal FullTimeWeeklyHours = 37m;
-    private const decimal FullTimeDayHours = FullTimeWeeklyHours / 5;
-
     // One line per completed month, from start up to upTo
     public static List<EarnedMonth> Earned(
         DateOnly employmentStart,
@@ -27,11 +23,16 @@ public static class EarnedWeek6
 
             var share = ShareOfMonthEmployed(employmentStart, month, lastDay);
 
-            // Same days for everyone
-            var days = rate * share / FullTimeDayHours;
+            var fullTimeWeeklyHours = HolidayRuleLookup.ValueOn(
+                rules, HolidayRuleKeys.FullTimeWeeklyHours, lastDay) ?? 37m;
 
-            // Part-time: rate × weekly hours / 37
-            var hours = rate * schedule.WeeklyHours(lastDay) / FullTimeWeeklyHours * share;
+            var fullTimeDayHours = fullTimeWeeklyHours / 5;
+
+            // Same days for everyone
+            var days = rate * share / fullTimeDayHours;
+
+            // Part-time hours relative to the configured full-time week
+            var hours = rate * schedule.WeeklyHours(lastDay) / fullTimeWeeklyHours * share;
 
             result.Add(new EarnedMonth(month, days, hours, UsableFrom(month), ExpiresOn(month)));
             month = month.AddMonths(1);

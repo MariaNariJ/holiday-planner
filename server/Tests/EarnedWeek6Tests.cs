@@ -97,7 +97,7 @@ public class EarnedWeek6Tests
         Assert.Throws<InvalidOperationException>(() =>
             EarnedWeek6.Earned(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), Schedule(FullTime), []));
     }
-    
+
     // Days are the same, hours follow the schedule
     [Fact]
     public void Full_time_and_half_time_earn_the_same_days()
@@ -108,4 +108,43 @@ public class EarnedWeek6Tests
         Assert.Equal(0.4166m, Math.Round(full[0].Days, 4));
         Assert.Equal(full[0].Days, half[0].Days);
     }
+    [Fact]
+    public void Full_time_hours_change_only_affects_later_months()
+    {
+        var rules = new List<RuleValue>(Rules)
+        {
+            new(HolidayRuleKeys.FullTimeWeeklyHours, 37m,
+                new DateOnly(2020, 1, 1)),
+            new(HolidayRuleKeys.FullTimeWeeklyHours, 40m,
+                new DateOnly(2027, 1, 1))
+        };
+
+        var result = EarnedWeek6.Earned(
+            new DateOnly(2026, 12, 1),
+            new DateOnly(2027, 1, 31),
+            Schedule(FullTime), rules);
+
+        Assert.Equal(3.083m, result[0].Hours);
+        Assert.Equal(3.083m * 37m / 40m, result[1].Hours);
+    }[Fact]
+    public void A_40_hour_schedule_earns_full_rate_under_40_hour_rule()
+    {
+    var rules = new List<RuleValue>(Rules)
+    {
+        new(HolidayRuleKeys.FullTimeWeeklyHours, 40m,
+            new DateOnly(2027, 1, 1))
+    };
+
+    var schedule = new SchedulePeriod(
+        new DateOnly(2027, 1, 1), 8m, 8m, 8m, 8m, 8m);
+
+    var result = EarnedWeek6.Earned(
+        new DateOnly(2027, 1, 1),
+        new DateOnly(2027, 1, 31),
+        Schedule(schedule), rules);
+
+    Assert.Equal(3.083m, Assert.Single(result).Hours);
+    Assert.Equal(3.083m / 8m, result[0].Days);
+    }
+
 }

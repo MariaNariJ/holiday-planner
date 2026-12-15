@@ -13,6 +13,13 @@ describe('workTime', () => {
     test('more than 37 hours still counts as full-time', () => {
         expect(workTime(40)).toBe('Full-time')
     })
+    test('37 hours is part-time when full-time is 40 hours', () => {
+        expect(workTime(37, 40)).toBe('Part-time (37 h/week)')
+    })
+
+    test('40 hours is full-time under a 40-hour rule', () => {
+        expect(workTime(40, 40)).toBe('Full-time')
+    })
 })
 
 describe('formatDate', () => {

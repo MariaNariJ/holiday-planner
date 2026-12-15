@@ -120,6 +120,7 @@ CREATE TABLE holiday_rules (
 INSERT INTO holiday_rules (key, value, valid_from)
 VALUES ('weeks_1_5_days_per_month', 2.08, '2020-09-01'),
        ('week_6_hours_per_month', 3.083, '2020-09-01'),
+       ('full_time_weekly_hours', 37, '2020-09-01'),
        ('main_holiday_days', 15, '2020-09-01'),
        ('notice_months_main_holiday', 3, '2020-09-01'),
        ('notice_months_other_holiday', 1, '2020-09-01'),

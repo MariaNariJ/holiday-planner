@@ -6,9 +6,11 @@ import { formatDate, workTime } from '../utils/format'
 import styles from '../styles/EmployeesPage.module.css'
 import { getUserRole } from '../utils/auth'
 import { Link } from 'react-router-dom'
+import { api } from '../api/client'
 
 export default function EmployeesPage() {
     const [employees, setEmployees] = useState<Employee[]>([])
+    const [fullTimeWeeklyHours, setFullTimeWeeklyHours] = useState(37)
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [isAdding, setIsAdding] = useState(false)
@@ -16,14 +18,25 @@ export default function EmployeesPage() {
     const [notice, setNotice] = useState<string | null>(null)
     // Accounting may only look; the system owner may add employees
     const canEdit = getUserRole() === 'system_owner'
-    
+
     // Load the list once when the page opens
     useEffect(() => {
         let ignore = false
 
-        loadEmployees()
-            .then((list) => {
-                if (!ignore) setEmployees(list)
+        Promise.all([
+            loadEmployees(),
+            api.api.holidayRulesGetAll(),
+        ])
+            .then(([list, response]) => {
+                if (!ignore) {
+                    setEmployees(list)
+
+                    const rule = response.data.find(
+                        r => r.key === 'full_time_weekly_hours' && r.isCurrent
+                    )
+
+                    setFullTimeWeeklyHours(rule?.value ?? 37)
+                }
             })
             .catch(() => {
                 if (!ignore) setError('Could not load employees. Try again later.')
@@ -100,7 +113,7 @@ export default function EmployeesPage() {
                                     <td>{e.email}</td>
                                     <td>{e.role === 'accounting' ? 'Accounting' : 'Employee'}</td>
                                     <td>{formatDate(e.employmentStart)}</td>
-                                    <td>{workTime(e.weeklyHours)}</td>
+                                    <td>{workTime(e.weeklyHours, fullTimeWeeklyHours)}</td>
                                 </tr>
                             ))}
                             </tbody>

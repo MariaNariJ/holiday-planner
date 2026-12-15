@@ -2,6 +2,10 @@
 
 // The balance numbers the rules need, in days, as if the new request already existed.
 public record BalanceCheck(decimal AvailableDaysOnStart, decimal Weeks1To5DaysOn31August, decimal MaxDebtDays);
+public record HolidayValidationRules(
+    int MainHolidayDays,
+    int NoticeMonthsMainHoliday,
+    int NoticeMonthsOtherHoliday);
 
 public static class HolidayRules
 {
@@ -11,7 +15,8 @@ public static class HolidayRules
     // Returns a list of broken rules. An empty list means the request is valid.
     public static List<string> Validate(
         string account, DateOnly from, DateOnly to,
-        int workingDays, BalanceCheck balance, DateOnly today)
+        int workingDays, BalanceCheck balance, DateOnly today,
+        HolidayValidationRules rules)
     {
         var errors = new List<string>();
 
@@ -20,9 +25,13 @@ public static class HolidayRules
 
         if (account == Weeks1To5)
         {
-            // A main holiday is 15+ working days starting between May and September.
-            var isMainHoliday = workingDays >= 15 && from.Month is >= 5 and <= 9;
-            var noticeMonths = isMainHoliday ? 3 : 1;
+            // use the configured main holiday duration and notice periods.
+            var isMainHoliday = workingDays >= rules.MainHolidayDays
+                                && from.Month is >= 5 and <= 9;
+
+            var noticeMonths = isMainHoliday
+                ? rules.NoticeMonthsMainHoliday
+                : rules.NoticeMonthsOtherHoliday;
 
             if (from < today.AddMonths(noticeMonths))
                 errors.Add($"Needs {noticeMonths} month(s) notice.");

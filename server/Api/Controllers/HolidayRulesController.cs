@@ -137,4 +137,47 @@ public class HolidayRulesController(AppDataConnection db) : ControllerBase
         // The new value is always the newest one, so it has no end date and hasn't started yet
         return Created("/api/holiday-rules", new HolidayRuleDto(rule.Id, rule.Key, rule.Value, rule.ValidFrom, null, false));
     }
+    [HttpPost("preset")]
+    [Authorize(Roles = "system_owner")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ApplyPreset(ApplyHolidayPresetDto input)
+    {
+        var values = HolidayRulePresets.GetValues(input.Preset);
+
+        if (values is null)
+            return Problem(
+                title: "Unknown preset.",
+                statusCode: 400);
+
+        if (input.ValidFrom <= Today)
+            return Problem(
+                title: "Invalid start date.",
+                detail: "A preset must start after today.",
+                statusCode: 400);
+
+        using var transaction = await db.BeginTransactionAsync();
+
+        if (await db.HolidayRules.AnyAsync(r => r.ValidFrom >= input.ValidFrom))
+            return Problem(
+                title: "Invalid start date.",
+                detail: "A holiday rule already has a value from this date or later.",
+                statusCode: 409);
+
+        foreach (var (key, value) in values)
+        {
+            await db.InsertAsync(new HolidayRule
+            {
+                Id = Guid.NewGuid(),
+                Key = key,
+                Value = value,
+                ValidFrom = input.ValidFrom
+            });
+        }
+
+        await transaction.CommitAsync();
+
+        return NoContent();
+    }
 }

@@ -91,6 +91,8 @@ export default function RulesPage() {
     const [key, setKey] = useState(ruleKeys[0])
     const [value, setValue] = useState('')
     const [validFrom, setValidFrom] = useState('')
+    const [preset, setPreset] = useState('business_esbjerg')
+    const [presetValidFrom, setPresetValidFrom] = useState('')
     // A function, so the date is only read once when the page opens
     const [minDate] = useState(() => tomorrowIso())
 
@@ -144,6 +146,41 @@ export default function RulesPage() {
         }
     }
 
+    async function handleApplyPreset(event: FormEvent) {
+        event.preventDefault()
+        setError(null)
+        setNotice(null)
+
+        if (!presetValidFrom || presetValidFrom < minDate) {
+            setError('Choose a future start date.')
+            return
+        }
+
+        const name = preset === 'business_esbjerg'
+            ? 'Business Esbjerg'
+            : 'Ferieloven (minimum)'
+
+        if (!window.confirm(
+            `Apply ${name} from ${formatDate(presetValidFrom)}? All holiday rule values will be set to the preset defaults from this date. Continue?`
+        )) return
+
+        setIsBusy(true)
+
+        try {
+            await api.api.holidayRulesApplyPreset({
+                preset,
+                validFrom: presetValidFrom,
+            })
+
+            setNotice(`${name} will apply from ${formatDate(presetValidFrom)}.`)
+            setPresetValidFrom('')
+            setReloadKey((k) => k + 1)
+        } catch (e) {
+            setError(readServerErrors(e).join(' '))
+        } finally {
+            setIsBusy(false)
+        }
+    }
     return (
         <>
             <div className={styles.header}>
@@ -156,7 +193,52 @@ export default function RulesPage() {
 
             {notice && <p className={styles.notice} role="status">{notice}</p>}
             {error && <p className={formStyles.blocked} role="alert">{error}</p>}
+            <h2>Rule presets</h2>
 
+            <p className={formStyles.hint}>
+                Apply a predefined set of holiday rules from a future date.
+                Individual rules can be adjusted afterwards.
+            </p>
+
+            <form className={styles.addForm} onSubmit={handleApplyPreset}>
+                <label className={formStyles.field}>
+                    Preset
+                    <select
+                        className={formStyles.input}
+                        value={preset}
+                        onChange={(e) => setPreset(e.target.value)}
+                    >
+                        <option value="business_esbjerg">
+                            Business Esbjerg
+                        </option>
+                        <option value="ferieloven_minimum">
+                            Ferieloven (minimum)
+                        </option>
+                    </select>
+                </label>
+
+                <label className={formStyles.field}>
+                    Valid from
+                    <input
+                        className={formStyles.input}
+                        type="date"
+                        min={minDate}
+                        value={presetValidFrom}
+                        onChange={(e) => setPresetValidFrom(e.target.value)}
+                        required
+                    />
+                </label>
+
+                <button
+                    type="submit"
+                    className={styles.addButton}
+                    disabled={isBusy}
+                >
+                    Apply preset
+                </button>
+            </form>
+
+            <h2>Individual rules</h2>
             {/* Add a new value of a rule */}
             <form className={styles.addForm} onSubmit={handleAdd}>
                 <label className={formStyles.field}>

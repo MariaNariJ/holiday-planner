@@ -1,12 +1,12 @@
 ﻿import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import StatusBadge from './StatusBadge'
 import { loadMyTransfers, requestTransfer, type TransferRequest } from '../api/transfers'
-import { readServerErrors } from '../api/client'
 import { accountLabel, formatDate } from '../utils/format'
 import type { Account } from '../types'
 import approvals from '../styles/ApprovalsPage.module.css'
 import page from '../styles/MyHolidayPage.module.css'
 import styles from '../styles/MyTransfers.module.css'
+import { api, readServerErrors } from '../api/client'
 
 export default function MyTransfers() {
     const [items, setItems] = useState<TransferRequest[]>([])
@@ -18,6 +18,7 @@ export default function MyTransfers() {
     const [openId, setOpenId] = useState<string | null>(null)
 
     const pendingCount = items.filter((t) => t.status === 'pending').length
+    const [maxTransferDays, setMaxTransferDays] = useState<number | null>(null)
 
     useEffect(() => {
         let ignore = false
@@ -32,7 +33,18 @@ export default function MyTransfers() {
             ignore = true
         }
     }, [])
-
+    useEffect(() => {
+        api.api.holidayRulesGetAll()
+            .then((res) => {
+                const rule = res.data.find(
+                    (r) => r.key === 'max_transfer_days' && r.isCurrent
+                )
+                setMaxTransferDays(rule?.value ?? null)
+            })
+            .catch(() => {
+                setError('Could not load transfer rules.')
+            })
+    }, [])
     async function handleSubmit(event: FormEvent) {
         event.preventDefault()
         setError(null)
@@ -67,6 +79,11 @@ export default function MyTransfers() {
                     Unused holiday can be transferred according to the applicable holiday rules and deadlines. Accounting decides.
                 </p>
 
+                {maxTransferDays === 0 && (
+                    <p className={approvals.sectionLead}>
+                        Transfers of unused holiday are currently disabled.
+                    </p>
+                )}
                 <form className={styles.form} onSubmit={handleSubmit}>
                     <label className={styles.field}>
                         Holiday
@@ -86,7 +103,7 @@ export default function MyTransfers() {
                             required
                         />
                     </label>
-                    <button type="submit" className={approvals.approve} disabled={isSending}>
+                    <button type="submit" className={approvals.approve} disabled={isSending || maxTransferDays === null || maxTransferDays <= 0}>
                         {isSending ? 'Sending…' : 'Request transfer'}
                     </button>
                 </form>

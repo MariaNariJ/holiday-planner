@@ -58,7 +58,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
     {
         if (input.ToDate < input.FromDate)
             return BadRequest("The last day must be on or after the first day.");
-        
+
         // Part of a day: both times or neither, and only on a single day.
         if ((input.FromTime is null) != (input.ToTime is null))
             return BadRequest("Give both a from time and a to time, or neither.");
@@ -109,9 +109,12 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         if (check is null)
             return Problem(title: "User not found", statusCode: StatusCodes.Status404NotFound);
 
+        var today = DanishDate.Today;
+        var rules = await balances.GetValidationRules(today);
+
         var errors = HolidayRules.Validate(
             input.Account, input.FromDate, input.ToDate,
-            days, check, DanishDate.Today);
+            days, check, today, rules);
 
         if (errors.Count > 0)
             return BadRequest(new { errors });
@@ -135,7 +138,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         var dto = new HolidayRequestDto(request.Id, request.Account, request.FromDate, request.ToDate, request.Hours, request.Status, request.Comment, request.DecisionComment, request.FromTime, request.ToTime);
         return Created($"api/holiday-requests/{request.Id}", dto);
     }
-    
+
     [HttpPost("{id:guid}/cancel")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -158,7 +161,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
 
         return NoContent();
     }
-    
+
         // POST api/holiday-requests/{id}/cancellation-request
     // An approved holiday can only be cancelled through accounting, and only before it starts.
     [HttpPost("{id:guid}/cancellation-request")]
@@ -199,5 +202,5 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
 
         return NoContent();
     }
-    
+
 }

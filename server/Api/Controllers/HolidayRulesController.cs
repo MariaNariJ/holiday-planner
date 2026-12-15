@@ -55,6 +55,20 @@ public class HolidayRulesController(AppDataConnection db) : ControllerBase
     {
         if (!HolidayRuleKeys.All.Contains(input.Key))
             return Problem(title: "Unknown rule.", detail: $"'{input.Key}' is not a holiday rule.", statusCode: 400);
+        if (input.Key is HolidayRuleKeys.MainHolidayDays
+            or HolidayRuleKeys.NoticeMonthsMainHoliday
+            or HolidayRuleKeys.NoticeMonthsOtherHoliday)
+        {
+            if (input.Value != Math.Truncate(input.Value))
+                return Problem(title: "Invalid rule value.",
+                    detail: "This rule must be a whole number.",
+                    statusCode: 400);
+        }
+
+        if (input.Key == HolidayRuleKeys.MainHolidayDays && input.Value < 1)
+            return Problem(title: "Invalid rule value.",
+                detail: "The main holiday duration must be at least one day.",
+                statusCode: 400);
 
         if (input.Key == HolidayRuleKeys.FullTimeWeeklyHours &&
             (input.Value <= 0 || input.Value > 168))

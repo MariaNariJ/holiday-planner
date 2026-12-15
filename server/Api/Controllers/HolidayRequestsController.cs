@@ -57,14 +57,14 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
     public async Task<ActionResult<HolidayRequestDto>> Create(CreateHolidayRequestDto input)
     {
         if (input.ToDate < input.FromDate)
-            return BadRequest("The last day must be on or after the first day.");
+            return BadRequest(new { errors = new[] { "The last day must be on or after the first day."} });
 
         // Part of a day: both times or neither, and only on a single day.
         if ((input.FromTime is null) != (input.ToTime is null))
-            return BadRequest("Give both a from time and a to time, or neither.");
+            return BadRequest(new { errors = new[] { "Give both a from time and a to time, or neither." } });
 
         if (input.FromTime is not null && input.ToDate != input.FromDate)
-            return BadRequest("A part day can only be requested for a single day.");
+            return BadRequest(new { errors = new[] { "A part day can only be requested for a single day." } });
 
         // Public holidays don't cost holiday hours.
         var holidays = await db.PublicHolidays
@@ -87,7 +87,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
                 input.FromDate, fromTime, toTime, dayStart, dayEnd, holidays.ToHashSet());
 
             if (!partDay.IsValid)
-                return BadRequest(partDay.Error);
+                return BadRequest(new { errors = new[] { partDay.Error } });
 
             days = 1;
             hours = Math.Round(partDay.Hours, 2);
@@ -100,7 +100,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
         }
 
         if (days == 0)
-            return BadRequest("The period contains no working days.");
+            return BadRequest(new { errors = new[] { "The period contains no working days." } });
 
         // The real balance, as if this request already existed.
         var check = await balances.CheckNewRequest(CurrentUserId,

@@ -1,7 +1,8 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import type { Account, Balance, HolidayRequest } from '../types'
-import { calculateHolidayHours, partDayHours, timeOptions, defaultRequestRules, type RequestRules } from '../utils/holiday'
+import type {Account, Balance, HolidayRequest, WorkSchedulePeriod} from '../types'
+import {calculateHolidayHours, checkRequest, getWeeklyHours, partDayHours, timeOptions, defaultRequestRules, type RequestRules} from '../utils/holiday'
+import type { HolidayRuleDto } from '../api/api'
 import { api, readServerErrors, toHolidayRequest } from '../api/client'
 import { loadMyBalance } from '../api/balance'
 import { loadTeamCalendar } from '../api/teamCalendar'
@@ -39,9 +40,12 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     const [comment, setComment] = useState('')
     const [isSending, setIsSending] = useState(false)
     const [serverErrors, setServerErrors] = useState<string[]>([])
-    const [holidays, setHolidays] = useState<string[]>([])
-    const [requestRules, setRequestRules] =
-        useState<RequestRules>(defaultRequestRules)
+    const [holidays, setHolidays] = useState<string[] | null>(null)
+    const [holidayRules, setHolidayRules] =
+        useState<HolidayRuleDto[]>([])
+
+    const [schedules, setSchedules] =
+        useState<WorkSchedulePeriod[] | null>(null)
     const [today] = useState(() => new Date())
     // Saved with the dates they belong to
     const [away, setAway] = useState<{ key: string; list: ColleagueAway[] }>({ key: '', list: [] })
@@ -49,25 +53,13 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
 
     // A part day is a single day
     const lastDay = isPartDay ? fromDate : toDate
+
     useEffect(() => {
         let ignore = false
 
         api.api.holidayRulesGetAll()
             .then((res) => {
-                if (ignore) return
-
-                const current = res.data.filter((r) => r.isCurrent)
-
-                const value = (key: string, fallback: number) =>
-                    current.find((r) => r.key === key)?.value ?? fallback
-
-                setRequestRules({
-                    mainHolidayDays: value('main_holiday_days', 15),
-                    noticeMonthsMainHoliday: value('notice_months_main_holiday', 3),
-                    noticeMonthsOtherHoliday: value('notice_months_other_holiday', 1),
-                    mainHolidayStartMonth: value('main_holiday_start_month', 5),
-                    mainHolidayEndMonth: value('main_holiday_end_month', 9),
-                })
+                if (!ignore) setHolidayRules(res.data)
             })
             .catch(() => {
                 // The server still validates the request.
@@ -78,7 +70,33 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         }
     }, [])
 
+    useEffect(() => {
+        let ignore = false
 
+        api.api.workSchedulesGetMine()
+            .then((res) => {
+                if (ignore) return
+
+                setSchedules(res.data.map((s) => ({
+                    id: s.id,
+                    validFrom: s.validFrom,
+                    validTo: s.validTo ?? null,
+                    isCurrent: s.isCurrent,
+                    monday: s.monday ?? null,
+                    tuesday: s.tuesday ?? null,
+                    wednesday: s.wednesday ?? null,
+                    thursday: s.thursday ?? null,
+                    friday: s.friday ?? null,
+                })))
+            })
+            .catch(() => {
+                // The server still calculates the actual hours.
+            })
+
+        return () => {
+            ignore = true
+        }
+    }, [])
     // This year and the next two are enough
     useEffect(() => {
         let ignore = false
@@ -137,7 +155,7 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
     const awayNow = away.key === `${fromDate}|${lastDay}` ? away.list : []
 
     // Whole days, or the hours between the times
-    const wholeDays = calculateHolidayHours(fromDate, lastDay, holidays)
+    const wholeDays = calculateHolidayHours(fromDate, lastDay, holidays ?? [], schedules ?? [],)
     const days = wholeDays.days
     const hours = isPartDay ? (days > 0 ? partDayHours(fromTime, toTime) : 0) : wholeDays.hours
 
@@ -146,29 +164,82 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
         ? (account === 'weeks_1_5' ? firstDay.weeks1To5.available : firstDay.week6.available)
         : available[account]
     const balanceAfter = availableOnFirstDay - hours
+    const todayDate = formatLocalDate(today)
+
+    const ruleValue = (key: string, date: string, fallback: number) =>
+        holidayRules.find((r) =>
+            r.key === key &&
+            r.validFrom &&
+            r.validFrom <= date &&
+            (!r.validTo || date <= r.validTo)
+        )?.value ?? fallback
+
+    const requestRules: RequestRules = {
+        mainHolidayDays: ruleValue('main_holiday_days', todayDate, defaultRequestRules.mainHolidayDays),
+        noticeMonthsMainHoliday: ruleValue('notice_months_main_holiday', todayDate, defaultRequestRules.noticeMonthsMainHoliday),
+        noticeMonthsOtherHoliday: ruleValue('notice_months_other_holiday', todayDate, defaultRequestRules.noticeMonthsOtherHoliday),
+        mainHolidayStartMonth: ruleValue('main_holiday_start_month', todayDate, defaultRequestRules.mainHolidayStartMonth),
+        mainHolidayEndMonth: ruleValue('main_holiday_end_month', todayDate, defaultRequestRules.mainHolidayEndMonth),
+        maxDebtDays: ruleValue('max_debt_days', fromDate, 0),
+        week6Deadline: firstDay?.week6.nextExpiry ?? null,
+    }
+
+    const weeklyHours = getWeeklyHours(fromDate, schedules ?? [])
 
     const isValid = hasDates
         && fromDate <= lastDay
         && fromDate >= formatLocalDate(today)
         && (!isPartDay || fromTime < toTime)
 
-    // Rules in grey before dates are picked
-    const displayChecks: DisplayCheck[] = [
-        {
-            state: 'todo',
-            text: 'Weekends and public holidays are not counted',
-        },
-        {
-            state: 'todo',
-            text: account === 'weeks_1_5'
-                ? `Notice: ${requestRules.noticeMonthsOtherHoliday} months, or ${requestRules.noticeMonthsMainHoliday} months for the main holiday`
-                : 'The 6th week is subject to its applicable usage period and deadline',
-        },
-        {
-            state: 'todo',
-            text: 'Your available holiday balance and applicable rules will be checked when you submit',
-        },
-    ]
+    const previewReady = hasDates
+        && schedules !== null
+        && holidayRules.length > 0
+        && firstDay !== null
+        && fromDate <= lastDay
+        && holidays !== null
+
+    const checks = previewReady
+        ? checkRequest(
+            account,
+            fromDate,
+            lastDay,
+            days,
+            hours,
+            availableOnFirstDay,
+            today,
+            requestRules,
+            weeklyHours,
+        )
+        : []
+
+    if (hasDates && isPartDay && fromTime >= toTime) {
+        checks.push({
+            ok: false,
+            text: 'To must be after From',
+        })
+    }
+
+    const displayChecks: DisplayCheck[] = previewReady
+        ? checks.map((c) => ({
+            state: c.ok ? 'ok' : 'bad',
+            text: c.text,
+        }))
+        : [
+            {
+                state: 'todo',
+                text: 'Weekends and public holidays are not counted',
+            },
+            {
+                state: 'todo',
+                text: account === 'weeks_1_5'
+                    ? `Notice (months): ${requestRules.noticeMonthsOtherHoliday}, or ${requestRules.noticeMonthsMainHoliday} for the main holiday`
+                    : 'The 6th week is subject to its applicable deadline',
+            },
+            {
+                state: 'todo',
+                text: 'Your available holiday balance will be checked',
+            },
+        ]
 
     const icon = { ok: '✓', bad: '✕', todo: '–' }
     const iconClass = { ok: styles.iconOk, bad: styles.iconBad, todo: styles.iconTodo }
@@ -318,16 +389,16 @@ export default function NewRequestPanel({ available, onClose, onSubmit }: Props)
                     <div className={styles.summary} aria-live="polite">
                         <div className={styles.stat}>
                             <span className={styles.statLabel}>Working days</span>
-                            <span className={styles.statValue}>{hasDates ? days : '–'}</span>
+                            <span className={styles.statValue}>{hasDates && schedules !== null && holidays !== null ? days : '–'}</span>
                         </div>
                         <div className={styles.stat}>
                             <span className={styles.statLabel}>Costs</span>
-                            <span className={styles.statValue}>{hasDates ? `${hours.toFixed(2)} h` : '–'}</span>
+                            <span className={styles.statValue}>{hasDates && schedules !== null && holidays !== null ? `${hours.toFixed(2)} h` : '–'}</span>
                         </div>
                         <div className={styles.stat}>
                             <span className={styles.statLabel}>Left after</span>
                             <span className={`${styles.statValue} ${hasDates && balanceAfter < 0 ? styles.negative : ''}`}>
-                                {hasDates ? `${balanceAfter.toFixed(2)} h` : '–'}
+                                {previewReady ? `${balanceAfter.toFixed(2)} h` : '–'}
                             </span>
                         </div>
                     </div>

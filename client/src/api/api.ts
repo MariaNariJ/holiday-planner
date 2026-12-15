@@ -205,6 +205,12 @@ export interface CreateHolidayRuleDto {
   validFrom?: string;
 }
 
+export interface ApplyHolidayPresetDto {
+  preset?: string;
+  /** @format date */
+  validFrom?: string;
+}
+
 export interface PublicHolidayDto {
   /** @format guid */
   id?: string;
@@ -990,6 +996,25 @@ export class Api<
         body: data,
         type: ContentType.Json,
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRules
+     * @name HolidayRulesApplyPreset
+     * @request POST:/api/holiday-rules/preset
+     */
+    holidayRulesApplyPreset: (
+      data: ApplyHolidayPresetDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ProblemDetails>({
+        path: `/api/holiday-rules/preset`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         ...params,
       }),
 

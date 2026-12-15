@@ -155,4 +155,63 @@ public class BalanceCalculatorTests
 
         Assert.Equal(2.08m, R(balance.AvailableDays));
     }
+    [Fact]
+    public void Zero_week6_accrual_produces_zero_balance_and_ledger()
+    {
+        var start = new DateOnly(2027, 1, 1);
+        var date = new DateOnly(2028, 5, 1);
+        var rules = new List<RuleValue>(Rules)
+        {
+            new(HolidayRuleKeys.Week6HoursPerMonth, 0m, start)
+        };
+
+        var schedule = new ScheduleHours([FullTime]);
+
+        var balance = BalanceCalculator.Calculate(
+            date, start, schedule, rules, [], NoPublicHolidays);
+
+        Assert.Equal(0m, balance.Week6.AvailableHours);
+        Assert.Equal(0m, balance.Week6.EarnedHours);
+        Assert.Null(balance.Week6.NextExpiry);
+        Assert.True(balance.Weeks1To5.AvailableHours > 0);
+
+        var ledger = HolidayLedger.Calculate(
+            date, start, schedule, rules, [], NoPublicHolidays);
+
+        Assert.NotEmpty(ledger.Week6);
+
+        Assert.All(ledger.Week6, row =>
+        {
+            Assert.Equal(0m, row.Earned);
+            Assert.Equal(0m, row.Balance);
+        });
+    }
+
+    [Fact]
+    public void Disabling_week6_accrual_preserves_previously_earned_holiday()
+    {
+        var start = new DateOnly(2026, 1, 1);
+        var change = new DateOnly(2027, 1, 1);
+        var date = new DateOnly(2027, 5, 1);
+
+        var rules = new List<RuleValue>(Rules)
+        {
+            new(HolidayRuleKeys.Week6HoursPerMonth, 0m, change)
+        };
+
+        var schedule = new ScheduleHours([FullTime]);
+
+        var balance = BalanceCalculator.Calculate(
+            date, start, schedule, rules, [], NoPublicHolidays);
+
+        Assert.Equal(37m, R(balance.Week6.AvailableHours));
+
+        var ledger = HolidayLedger.Calculate(
+            date, start, schedule, rules, [], NoPublicHolidays);
+
+        Assert.Equal(37m, R(ledger.Week6.Sum(row => row.Earned)));
+
+        Assert.All(ledger.Week6.Where(row => row.Month >= change),
+            row => Assert.Equal(0m, row.Earned));
+    }
 }

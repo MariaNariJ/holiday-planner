@@ -17,6 +17,11 @@ type Decision = 'approve' | 'deny'
 type Kind = 'holiday' | 'cancellations' | 'transfers'
 type Counts = Record<Kind, number>
 
+const tabLabels: Record<Tab, string> = {
+    pending: 'Pending',
+    handled: 'Handled',
+}
+
 const kindLabels: Record<Kind, string> = {
     holiday: 'Holiday',
     cancellations: 'Cancellations',
@@ -28,21 +33,15 @@ export default function ApprovalsPage() {
     const [requests, setRequests] = useState<Approval[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-    // Request being saved
     const [busyId, setBusyId] = useState<string | null>(null)
-    // Pending count in the sidebar
     const { refreshPendingCount } = useOutletContext<LayoutContext>()
-    // Tab shown in the table
     const [shownTab, setShownTab] = useState<Tab>('pending')
-    // Open details row
     const [openDetailsId, setOpenDetailsId] = useState<string | null>(null)
     // Deny form and its text
     const [denyingId, setDenyingId] = useState<string | null>(null)
     const [reason, setReason] = useState('')
 
-    // Which kind of request is shown
     const [kind, setKind] = useState<Kind>('holiday')
-    // Pending count per kind
     const [counts, setCounts] = useState<Counts | null>(null)
 
     function loadCounts() {
@@ -53,7 +52,6 @@ export default function ApprovalsPage() {
             .catch(() => setCounts(null))
     }
 
-    // Load the counts once
     useEffect(() => {
         loadCounts()
     }, [])
@@ -70,7 +68,6 @@ export default function ApprovalsPage() {
         setDenyingId(null)
     }
 
-    // Switch tab
     function changeTab(next: Tab) {
         if (next === tab) return
         setTab(next)
@@ -80,7 +77,6 @@ export default function ApprovalsPage() {
         setDenyingId(null)
     }
 
-    // Load requests for the tab
     useEffect(() => {
         let ignore = false
 
@@ -115,13 +111,11 @@ export default function ApprovalsPage() {
             if (decision === 'approve') await api.api.approvalsApprove(request.id)
             // undefined = no reason
             else await api.api.approvalsDeny(request.id, { comment: denyReason })
-
-            // Remove from the list
-            setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } catch {
             setError('Could not save the decision. The request may already be handled or cancelled.')
-            setRequests((prev) => prev.filter((r) => r.id !== request.id))
         } finally {
+            // Handled either way, so remove it from the list
+            setRequests((prev) => prev.filter((r) => r.id !== request.id))
             setBusyId(null)
             setDenyingId(null)
             setOpenDetailsId(null)
@@ -129,19 +123,16 @@ export default function ApprovalsPage() {
         }
     }
 
-    // Has a comment or a reason
     function hasNotes(r: Approval) {
         return Boolean(r.comment || (shownTab === 'handled' && r.decisionComment))
     }
 
-    // Open or close the details row
     function toggleDetails(id: string) {
         const isOpen = openDetailsId === id
         setOpenDetailsId(isOpen ? null : id)
         if (isOpen) setDenyingId(null)
     }
 
-    // Open the deny form
     function startDeny(r: Approval) {
         if (denyingId === r.id) {
             cancelDeny(r)
@@ -152,18 +143,16 @@ export default function ApprovalsPage() {
         setReason('')
     }
 
-    // Close the deny form
     function cancelDeny(r: Approval) {
         setDenyingId(null)
         if (!hasNotes(r)) setOpenDetailsId(null)
     }
 
-    // Pending: oldest first
+    // Pending: earliest holiday first
     const sorted = shownTab === 'pending'
         ? [...requests].sort((a, b) => a.fromDate.localeCompare(b.fromDate))
         : requests
 
-    // Number of columns
     const columnCount = shownTab === 'handled' ? 7 : 6
 
     return (
@@ -188,24 +177,18 @@ export default function ApprovalsPage() {
             </div>
 
             <div className={styles.tabs} role="tablist" aria-label="Request status">
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'pending'}
-                    className={tab === 'pending' ? styles.tabActive : styles.tab}
-                    onClick={() => changeTab('pending')}
-                >
-                    Pending
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'handled'}
-                    className={tab === 'handled' ? styles.tabActive : styles.tab}
-                    onClick={() => changeTab('handled')}
-                >
-                    Handled
-                </button>
+                {(Object.keys(tabLabels) as Tab[]).map((key) => (
+                    <button
+                        key={key}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === key}
+                        className={tab === key ? styles.tabActive : styles.tab}
+                        onClick={() => changeTab(key)}
+                    >
+                        {tabLabels[key]}
+                    </button>
+                ))}
             </div>
 
             {kind === 'holiday' && (
@@ -242,7 +225,6 @@ export default function ApprovalsPage() {
                                     </thead>
                                     <tbody>
                                     {sorted.map((r) => (
-                                        // Request and its details
                                         <Fragment key={r.id}>
                                             <tr>
                                                 <td className={styles.name}>{r.employeeName}</td>

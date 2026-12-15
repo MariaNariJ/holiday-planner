@@ -8,7 +8,6 @@
 }
 .back:hover { text-decoration: underline; }
 
-/* White card */
 .card {
     background: #fff;
     border: 1px solid var(--border);
@@ -29,7 +28,6 @@
     font-size: 22px;
 }
 
-/* Three facts side by side */
 .facts {
     display: flex;
     flex-wrap: wrap;
@@ -56,7 +54,6 @@
 
 .empty { color: var(--muted); }
 
-/* Text under the page title */
 .lead {
     margin: 4px 0 20px;
     color: var(--muted);
@@ -64,7 +61,6 @@
 
 /* No top space when facts come first */
 .factsFirst { margin-top: 0; }
-/* Title with button */
 .sectionHeader {
     display: flex;
     align-items: center;
@@ -74,7 +70,6 @@
 }
 .sectionHeader .sectionTitle { margin: 0; }
 
-/* Same style as + Add employee */
 .addButton {
     font: inherit;
     font-weight: 600;
@@ -87,7 +82,6 @@
     cursor: pointer;
 }
 
-/* Saved message */
 .notice {
     margin: 0 0 12px;
     padding: 10px 14px;

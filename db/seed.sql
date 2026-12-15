@@ -1,4 +1,4 @@
-﻿-- Test users (fixed ids so the code can use them until auth is ready)
+﻿-- Test users (fixed ids, so tests and other rows can point to them)
 INSERT INTO users (id, email, password_hash, full_name, role, employment_start)
 VALUES ('11111111-1111-1111-1111-111111111111', 'employee@test.dk', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Emma Employee', 'employee',
         '2024-01-01'),
@@ -7,15 +7,13 @@ VALUES ('11111111-1111-1111-1111-111111111111', 'employee@test.dk', 'AQAAAAIAAYa
        ('33333333-3333-3333-3333-333333333333', 'owner@test.dk', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Olivia Owner', 'system_owner',
         '2020-01-01');
 
--- Test requests for the employee
--- The approved and denied requests have been decided by the accounting user, with different dates
--- so the Handled list has a visible sort order (newest decision first).
+-- Test requests for Emma, decided on different dates so the Handled list shows the sort order
 INSERT INTO holiday_requests (user_id, account, from_date, to_date, hours, status, created_at, decided_by, decided_at, decision_comment)
 VALUES ('11111111-1111-1111-1111-111111111111', 'weeks_1_5', '2026-07-06', '2026-07-17', 74.0, 'approved',
         '2026-06-01 09:00:00+00', '22222222-2222-2222-2222-222222222222', '2026-06-02 10:30:00+00', NULL),
-       ('11111111-1111-1111-1111-111111111111', 'weeks_1_5', '2026-12-28', '2026-12-30', 22.5, 'pending',
+       ('11111111-1111-1111-1111-111111111111', 'weeks_1_5', '2027-03-01', '2027-03-03', 12.00, 'pending',
         DEFAULT, NULL, NULL, NULL),
-       ('11111111-1111-1111-1111-111111111111', 'week_6', '2027-02-15', '2027-02-17', 22.5, 'denied',
+       ('11111111-1111-1111-1111-111111111111', 'week_6', '2027-02-15', '2027-02-17', 12.00, 'denied',
         '2026-11-03 14:00:00+00', '22222222-2222-2222-2222-222222222222', '2026-11-05 11:15:00+00',
         'Too many people are on holiday that week.');
 

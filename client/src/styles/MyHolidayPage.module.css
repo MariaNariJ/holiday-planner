@@ -84,7 +84,6 @@
 }
 .cancelButton:hover { background: #FBE6E6; }
 
-/* Visible only to screen readers */
 .srOnly {
     position: absolute;
     width: 1px;
@@ -119,7 +118,6 @@
 }
 .filter:hover { background: var(--cream); }
 
-/* The chosen filter is filled, like "+ New request" */
 .filterActive {
     border-color: var(--navy);
     background: var(--navy);
@@ -132,7 +130,7 @@
     outline: 3px solid var(--rust);
     outline-offset: 2px;
 }
-/* Details button */
+
 .colDetails {
     width: 64px;
 }
@@ -165,15 +163,13 @@
     transition: transform 0.15s;
 }
 
-/* Arrow up when open */
 .detailsButton[aria-expanded="true"] .chevron { transform: rotate(180deg); }
 
-/* Details row */
 .table .detailsRow td {
     padding: 0 16px 16px;
     border-top: none;
 }
-/* Boxes side by side */
+
 .details {
     display: flex;
     flex-wrap: wrap;
@@ -219,7 +215,6 @@
     overflow-wrap: anywhere;
 }
 
-/* Balance date picker */
 .balanceDate {
     display: flex;
     align-items: center;
@@ -257,7 +252,6 @@
     white-space: nowrap;
 }
 
-/* Small text button, one line */
 .linkButton {
     padding: 0;
     border: none;
@@ -279,7 +273,6 @@
     outline-offset: 2px;
 }
 
-/* Times for part of a day */
 .partDay {
     display: block;
     font-size: 0.85rem;

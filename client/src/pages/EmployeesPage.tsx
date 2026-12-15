@@ -2,7 +2,7 @@
 import AddEmployeePanel from '../components/AddEmployeePanel'
 import { loadEmployees } from '../api/employees'
 import type { Employee } from '../types'
-import { formatDate, workTime } from '../utils/format'
+import { formatDate, roleLabel, workTime } from '../utils/format'
 import styles from '../styles/EmployeesPage.module.css'
 import { getUserRole } from '../utils/auth'
 import { Link } from 'react-router-dom'
@@ -14,29 +14,19 @@ export default function EmployeesPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [isAdding, setIsAdding] = useState(false)
-    // Short confirmation after an employee is added
     const [notice, setNotice] = useState<string | null>(null)
     // Accounting may only look; the system owner may add employees
     const canEdit = getUserRole() === 'system_owner'
 
-    // Load the list once when the page opens
     useEffect(() => {
         let ignore = false
 
-        Promise.all([
-            loadEmployees(),
-            api.api.holidayRulesGetAll(),
-        ])
-            .then(([list, response]) => {
-                if (!ignore) {
-                    setEmployees(list)
-
-                    const rule = response.data.find(
-                        r => r.key === 'full_time_weekly_hours' && r.isCurrent
-                    )
-
-                    setFullTimeWeeklyHours(rule?.value ?? 37)
-                }
+        Promise.all([loadEmployees(), api.api.holidayRulesGetAll()])
+            .then(([list, rules]) => {
+                if (ignore) return
+                setEmployees(list)
+                const rule = rules.data.find((r) => r.key === 'full_time_weekly_hours' && r.isCurrent)
+                setFullTimeWeeklyHours(rule?.value ?? 37)
             })
             .catch(() => {
                 if (!ignore) setError('Could not load employees. Try again later.')
@@ -45,13 +35,13 @@ export default function EmployeesPage() {
                 if (!ignore) setIsLoading(false)
             })
 
-        // Ignore a late answer if the user has left the page
+        // Ignore a late answer
         return () => {
             ignore = true
         }
     }, [])
 
-    // Same function every render, so the panel's Escape listener isn't added again and again
+    // Same function every render, so the panel's Escape listener isn't added again
     const closePanel = useCallback(() => setIsAdding(false), [])
 
     function handleCreated(employee: Employee) {
@@ -107,11 +97,10 @@ export default function EmployeesPage() {
                             {sorted.map((e) => (
                                 <tr key={e.id}>
                                     <td className={styles.name}>
-                                        {/* Open the employee's page */}
                                         <Link to={`/employees/${e.id}`}>{e.fullName}</Link>
                                     </td>
                                     <td>{e.email}</td>
-                                    <td>{e.role === 'accounting' ? 'Accounting' : 'Employee'}</td>
+                                    <td>{roleLabel[e.role]}</td>
                                     <td>{formatDate(e.employmentStart)}</td>
                                     <td>{workTime(e.weeklyHours, fullTimeWeeklyHours)}</td>
                                 </tr>
@@ -122,7 +111,6 @@ export default function EmployeesPage() {
                 )}
             </section>
 
-            {/* The panel is only shown while adding */}
             {isAdding && <AddEmployeePanel onClose={closePanel} onCreated={handleCreated} />}
         </>
     )

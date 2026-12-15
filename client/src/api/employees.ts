@@ -2,7 +2,6 @@
 import type { UserDto, WorkScheduleDto } from './api'
 import type { Employee, NewEmployee, Role, WeekSchedule, WorkSchedulePeriod } from '../types'
 
-// Narrows the role to our own type
 function toEmployee(dto: UserDto): Employee {
     return { ...dto, role: dto.role as Role }
 }
@@ -12,7 +11,6 @@ export async function loadEmployees(): Promise<Employee[]> {
     return res.data.map(toEmployee)
 }
 
-// The server hashes the password, saves the first work schedule and calculates the weekly hours
 export async function createEmployee(input: NewEmployee): Promise<Employee> {
     const res = await api.api.usersCreate({
         ...input,
@@ -21,13 +19,13 @@ export async function createEmployee(input: NewEmployee): Promise<Employee> {
     })
     return toEmployee(res.data)
 }
+
 // One employee; no single-user endpoint yet, so we search the list
 export async function loadEmployee(id: string): Promise<Employee | undefined> {
     const list = await loadEmployees()
     return list.find((e) => e.id === id)
 }
 
-// Missing days and end date become null
 function toWorkSchedulePeriod(dto: WorkScheduleDto): WorkSchedulePeriod {
     return {
         id: dto.id,
@@ -47,17 +45,13 @@ export async function loadWorkSchedules(userId: string): Promise<WorkSchedulePer
     const res = await api.api.workSchedulesGet(userId)
     return res.data.map(toWorkSchedulePeriod)
 }
-// Logged-in user's own periods, newest first
+
 export async function loadMyWorkSchedules(): Promise<WorkSchedulePeriod[]> {
     const res = await api.api.workSchedulesGetMine()
     return res.data.map(toWorkSchedulePeriod)
 }
-// Saves a new period; returns it in the same shape as the history
-export async function addWorkSchedule(
-    userId: string,
-    validFrom: string,
-    schedule: WeekSchedule,
-): Promise<WorkSchedulePeriod> {
+
+export async function addWorkSchedule(userId: string, validFrom: string, schedule: WeekSchedule): Promise<WorkSchedulePeriod> {
     const res = await api.api.workSchedulesCreate(userId, { validFrom, ...schedule })
     return toWorkSchedulePeriod(res.data)
 }

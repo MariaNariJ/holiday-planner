@@ -18,7 +18,6 @@
     overflow-x: auto;
 }
 
-/* Calendar grid */
 .grid {
     border-collapse: collapse;
     width: 100%;
@@ -59,7 +58,6 @@
     background: #f3f4f6;
 }
 
-/* Today's column */
 .today {
     outline: 2px solid #2563eb;
     outline-offset: -2px;
@@ -75,19 +73,16 @@
     background: repeating-linear-gradient(45deg, #f59e0b, #f59e0b 4px, #fde68a 4px, #fde68a 8px);
 }
 
-/* Own row */
 .meRow .nameCell {
     font-weight: 700;
 }
 
-/* Away count row */
 .awayRow th,
 .awayRow td {
     font-weight: 600;
     background: #f9fafb;
 }
 
-/* Legend */
 .legend {
     display: flex;
     flex-wrap: wrap;
@@ -111,12 +106,10 @@
     border: 1px solid #e5e7eb;
 }
 
-/* Public holiday or company day off */
 .dayOff {
     background: #dbe4f3;
 }
 
-/* Hidden, but read by screen readers */
 .srOnly {
     position: absolute;
     width: 1px;
@@ -125,13 +118,13 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
-/* Week numbers above the days */
+
 .weekHead {
     font-size: 0.75rem;
     font-weight: 500;
     color: #6b7280;
 }
-/* Away total row, set apart from the people */
+
 .awayRow th,
 .awayRow td {
     border-top: 2px solid #9ca3af;
@@ -142,7 +135,6 @@
     font-size: 0.8rem;
 }
 
-/* Count as a small pill */
 .count {
     display: inline-block;
     min-width: 1.25rem;

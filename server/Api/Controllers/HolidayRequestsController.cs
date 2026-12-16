@@ -55,6 +55,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
     }
 
     [HttpPost]
+    [Authorize(Roles = "employee")]
     [ProducesResponseType<HolidayRequestDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<HolidayRequestDto>> Create(CreateHolidayRequestDto input)
@@ -152,6 +153,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
     }
 
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Roles = "employee")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -176,6 +178,7 @@ public class HolidayRequestsController(AppDataConnection db, BalanceService bala
 
     // An approved holiday can only be cancelled through accounting, and only before it starts.
     [HttpPost("{id:guid}/cancellation-request")]
+    [Authorize(Roles = "employee")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

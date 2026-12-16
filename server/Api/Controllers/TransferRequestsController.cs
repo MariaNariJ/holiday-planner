@@ -38,6 +38,7 @@ public class TransferRequestsController(AppDataConnection db, BalanceService bal
     }
 
     [HttpPost]
+    [Authorize(Roles = "employee")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

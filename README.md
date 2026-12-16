@@ -1,18 +1,31 @@
 ﻿# Holiday Planner
-Business Esbjerg: Absence Resource Planning. 3rd semester exam project at SEA (Syddansk Erhvervsakademi)
+Business Esbjerg: Absence Resource Planning. 3rd semester exam project at SEA (Syddansk Erhvervsakademi) by
+[Valeri](https://github.com/val-krebs), [Jakub](https://github.com/hlacis) and [Maria](https://github.com/MariaNariJ).
 
-## Team
+Holiday Planner is a web application for managing holiday at Business Esbjerg. Employees see their balance, request holiday and see who else is away. Accounting approves or denies requests and has an overview of everyone's holiday. The system owner creates employees with their work schedules and sets the holiday rules.
 
-| Name   | GitHub |
-|--------|--------|
-| Valeri | [@val-krebs](https://github.com/val-krebs) |
-| Jakub  | [@hlacis](https://github.com/hlacis) |
-| Maria  | [@MariaNariJ](https://github.com/MariaNariJ) |
+The balance follows the Danish Holiday Act (ferieloven) and the 6th holiday week, and is kept in hours based on each employee's own work schedule.
 
-## Introduction
-Holiday Planner is a web application for managing holiday at Business Esbjerg. Employees can apply for holiday, and the accounting department can approve or deny requests and have an overview of everyone's holiday. 
+- **Backend:** ASP.NET Core Web API (.NET 10), linq2db, PostgreSQL, JWT
+- **Frontend:** React 19, TypeScript, React Router, Vite
 
-### The case
+**Deployed:** [Client](https://holiday-planner-client.onrender.com/login) · [API (Swagger)](https://holiday-planner-ab6b.onrender.com/swagger/index.html) · [Test users](#test-users)
+
+## Contents
+1. [The case](#the-case)
+2. [Tech stack and architecture](#tech-stack-and-architecture)
+3. [How to run the project](#how-to-run-the-project)
+4. [Holiday rules](#holiday-rules)
+5. [Authentication and authorization](#authentication-and-authorization)
+6. [Current state](#current-state)
+7. [Testing strategy](#testing-strategy)
+8. [Way of working](#way-of-working)
+9. [Sustainability](#sustainability)
+10. [Further work](#further-work)
+11. [AI disclosure](#ai-disclosure)
+12. [References](#References)
+
+## The case
 Business Esbjerg is a business development council for the Esbjerg area. Like all Danish companies, it must follow the Danish Holiday Act (ferieloven). It also gives its employees a 6th holiday week.
 
 **The problem:** Business Esbjerg used to have its own holiday system. But the new Holiday Act from 1 September 2020 made their system outdated. Since then, holiday has been handled with spreadsheets and emails. This is easy to get wrong, and it takes time for both employees and accounting.
@@ -23,21 +36,6 @@ Business Esbjerg is a business development council for the Esbjerg area. Like al
 - Requests and approvals happen in the app instead of by email.
 - The rules follow the current Holiday Act and the 6th holiday week.
 - Everyone can see who is away, so it's easier to plan.
-
-## Links
-| What | Link |
-|------|----|
-| Client (web application) | [holiday-planner-client.onrender.com](https://holiday-planner-client.onrender.com/login) |
-| API documentation (Swagger) | [Swagger](https://holiday-planner-ab6b.onrender.com/swagger/index.html) |
-
-The system runs on Render's free plan. If no one has used it for a while, it goes to sleep. The first request can then take up to a minute. After that it works without any issues. 
-### Test users
-
-| Role         | Username | Password |
-|--------------|----------|----------|
-| Employee     | ...      | ...      |
-| Accounting   | ...      | ...      |
-| System owner | ...      | ...      |
 
 ## Tech stack and architecture
 
@@ -51,26 +49,58 @@ The system runs on Render's free plan. If no one has used it for a while, it goe
 | Data access | linq2db and Npgsql | Talks to the database |
 | Login | JWT | Controllers use `[Authorize]`. Restricted endpoints are limited to accounting and system owner |
 
-### How the solution is structured
+### Frontend
 
-The server is four projects:
+| Area | Technology | What it does |
+|---|---|---|
+| Framework | React 19 with TypeScript | The client application |
+| Build and dev server | Vite and Bun | Bun installs packages and runs the scripts. Vite builds the client and forwards `/api` to the API during development |
+| Pages | React Router | One route per page. `RequireRole` sends users to their own start page if they open a page they may not see |
+| API calls | swagger-typescript-api | Generates `api.ts` with typed functions and DTOs from the API's Swagger file (`bun run generate-api`) |
+| Styling | CSS Modules | Each page and component has its own CSS file, so class names never clash |
+| Fonts | Fontsource | The fonts are part of the build instead of loaded from Google (see [Sustainability](#sustainability)) |
+| Quality | oxlint, bun test and Playwright | Lint, unit tests and end-to-end tests |
+### Architecture
+The server is split into three .NET projects inside `server/`, so the HTTP handling, the holiday rules and the database access are kept apart.
 
-| Project | Responsibility |
+- **Api** (`server/Api`): Controllers, DTOs and services. Takes the request, checks who is calling, loads the data and returns the response.
+- **Core** (`server/Core`): The holiday rules as plain calculation code. It has no references to the other projects and knows nothing about the web or the database.
+- **Infrastructure** (`server/Infrastructure`): Entities and `AppDataConnection` (linq2db) for PostgreSQL, and `NagerDateClient` for public holidays.
+- **Tests** (`server/Tests`): Unit tests for `Core` and integration tests for every endpoint.
+
+The client is a React app that talks to the API over HTTP, with the JWT in the `Authorization` header.
+
+- **Routes** (`client/src/App.tsx`): All pages and which roles may open them, with `RequireRole`.
+- **Pages** (`client/src/pages`): One component per page and route, for example `MyHolidayPage` and `ApprovalsPage`.
+- **Components** (`client/src/components`): Reusable parts such as the sidebar (`Layout`) and the request form (`NewRequestPanel`).
+- **API calls** (`client/src/api`): `api.ts` is generated from the API's Swagger file, so the types always match the server. The other files wrap it per area.
+- **Utils** (`client/src/utils`): Plain functions without React, for example the balance checks and the team calendar. Kept apart from the components so they are easy to test.
+- **Types** (`client/src/types.ts`): The app's own types, for example `HolidayRequest` and `Balance`.
+- **Styles** (`client/src/styles`): One CSS Module per page or component, so class names never clash, plus `index.css` for the layout and the colours used everywhere.
+- **Tests** (`client/src/tests` and `client/e2e`): Unit tests for `utils` and Playwright tests for the main flows.
+
+### Design decisions
+
+| Decision | Why |
 |---|---|
-| `Api` | Controllers, DTOs and services. Takes requests, checks who is calling and returns responses. |
-| `Core` | The holiday rules as plain calculation code. It knows nothing about the database or the web. |
-| `Infrastructure` | Database entities and database access. |
-| `Tests` | Unit tests for `Core` and endpoint tests for `Api`. |
+| **The rules are in `Core`, without a database** | They have the most special cases, and a mistake there gives a wrong balance. So they must be easy to read and to test. `Api` loads the data and gives it to `Core` |
+| **One calculation for every screen** | The balance, the ledger and the liability overview all use the same code in `Core`, so they always agree |
+| **The balance is never stored** | It is calculated from the schedule, the rules and the requests every time, so it can never get out of step with the data |
+| **Rules and work schedules have a start date (`valid_from`)** | A new value is a new row. Old rows are never changed, so earlier holiday is always calculated with the values that applied then |
+| **Hours with two decimals** (`numeric(6,2)`) | Exact numbers without floating-point rounding errors |
+| **GUIDs as ids** | Ids cannot be guessed by counting |
+| **Checks in the database too** | `CHECK` constraints and unique indexes (one accountant, one system owner, one pending cancellation per holiday) refuse wrong data, even if the code has a bug |
+| **No repository layer** | When there is no rule to calculate, the controllers read with linq2db directly. An extra layer would mostly pass the calls on |
 
-We kept the rules in `Core` on purpose. They are the hardest and most important part of the app, so they should be easy to read and easy to test without a database. A service in `Api` loads what a calculation needs and hands it to `Core`. Because every screen uses the same calculation, the balance, the ledger and the liability overview always agree.
+### Dependency injection
+Everything is registered in `server/Api/Program.cs`, and every class gets what it needs through its constructor.
 
-```mermaid
-flowchart LR
-    Client[React client] --> Api
-    Api --> Core
-    Api --> Infrastructure
-    Infrastructure --> DB[(PostgreSQL)]
-```
+| Lifetime | Registered types | Why |
+|---|---|---|
+| `Scoped` | `AppDataConnection`, `BalanceService`, `JwtService`, `PasswordService` | A new instance for each HTTP request, so each request gets its own database connection |
+| HTTP client | `NagerDateClient` | Registered with `AddHttpClient`, so .NET reuses the network connections |
+### Database tables
+`users`, `work_schedules`, `holiday_requests`, `cancellation_requests`, `transfer_requests`, `holiday_rules`, `public_holidays`. The schema is in `db/schema.sql`.
 
 ### Running and hosting
 
@@ -80,6 +110,9 @@ flowchart LR
 | Production | The API and client are deployed on Render, which redeploys when something is merged into `main`. The database is on Neon. |
 | Schema changes | Run manually on Neon before the pull request is merged. |
 | CI | GitHub Actions runs the client, end-to-end and server checks on every pull request. |
+
+### Why Render and Neon
+We had problems with Fly.io in prior projects. Neon and Render work well together, so we tried them for this project, and it worked well for us. The only downside is that Render's free plan goes to sleep when no one has used it for a while, so the first request can take up to a minute.
 
 ## How to run the project
 
@@ -140,9 +173,33 @@ docker compose up -d
 
 `-v` deletes the database volume, so all local data is lost.
 
-## Holiday rules
-Explain the holiday rules from the Danish Holiday Act and the 6th holiday week and how our app follows them
+### Test users
 
+| Role         | Username | Password |
+|--------------|----------|----------|
+| Employee     | ...      | ...      |
+| Accounting   | ...      | ...      |
+| System owner | ...      | ...      |
+
+## Holiday rules
+An employee has two holiday accounts that can never be mixed:
+
+| | Weeks 1–5 (the Holiday Act) | 6th week (KL agreement) |
+|---|---|---|
+| Earned | 2.08 days per month | 3.083 hours per month (full time) |
+| Earning period | 1 September – 31 August | 1 January – 31 December |
+| Can be used | Until 31 December the following year | 1 May – 30 April the year after it is earned |
+| Can be transferred | At most 5 days, before 31 December | Before 30 September |
+
+The balance is kept in hours. A day off costs the hours of that day in the employee's own work schedule.
+
+**When a request is sent, the server checks:**
+- At least one working day (weekends, public holidays and company days off are free)
+- Notice for weeks 1–5: 3 months for the main holiday, otherwise 1 month
+- Holiday debt: at most 5 days for weeks 1–5, none for the 6th week
+- No overlap with the employee's other holiday
+
+These numbers are not in the code. They are stored as holiday rules in the database, each with a start date, and the server looks up the value that applies on the date it calculates. The system owner can change them on the Holiday rules page or apply a preset. A new value only applies from its start date, so holiday that is already earned is never calculated again.
 ## Authentication and authorization
 
 ### Logging in
@@ -215,7 +272,7 @@ The server refuses to start if the JWT key or the connection string is missing.
 - **No money amounts** The clarifications from 16 Novemeber says that the system should only handle hours. Therefore salery, payouts and holiday supplements are handled by the payroll system. This is why holiday liability is shown in hours instead of DKK.
 - **Hourly-paid staff are left out**, because they get their holiday pay through Feriekonto.
 - **Part of a day.** The orignal case only mentioned full days, but at our meeting with Business Esbjerg, we agreed that it should be possible for employees to also request part of a day.
-
+- **Work schedules can start in the past**, so we can add employees who have worked here for years with their real history. The downside is that a period added in the past also changes holiday that is already earned or approved.
 
 ### What works
 - Login with different roles (employee, accounting, system owner). New users choose their own password the first time they log in.
@@ -226,6 +283,8 @@ The server refuses to start if the JWT key or the connection string is missing.
 - **System owner:** Can create employees and set their work schedule, manage public holidays and company days off, and change the holiday rules with a start date, either one at a time or by applying a ready-made preset.
 - The client and API are deployed on Render, and the database on Neon
 - **Work schedule changes:** When an employee's schedule changes, the remaining holiday keeps the same number of days, and only the hours are calculated again with the new day length.
+- **Deployment:** the client and API are deployed on Render, and the database on Neon.
+
 ### Not done
 These parts of the case are not handled yet:
 
@@ -408,7 +467,26 @@ We used AI to work through the following and to turn them into guidelines and re
 
 We used AI for ideas and for advice on wording, language and structure, to improve this README and the project as a whole.
 
+## References
 
+### The case and the law
+- [Ferieloven (retsinformation.dk)](https://www.retsinformation.dk/eli/lta/2018/60)
+- [KL: Aftale om 6. ferieuge m.m. (05.11, O.24)](https://www.kl.dk/media/kmsa0qnk/ok24-0511-aftale-om-6-ferieuge-mm.pdf?format=noformat)
+- [KL: Aftale om ferie for personale ansat i kommuner (05.12)](https://www.kl.dk/media/ctpbeewk/o18-0512-aftale-om-ferie-for-personale-ansat-i-kommuner-maskinskrevne-underskrifter-1.pdf?format=noformat)
+- The case description and the clarifications from the status meeting on 16 November
+
+### Tools and documentation
+- [ASP.NET Core](https://learn.microsoft.com/aspnet/core/)
+- [linq2db](https://linq2db.github.io/)
+- [NSwag](https://github.com/RicoSuter/NSwag)
+- [React](https://react.dev/) and [React Router](https://reactrouter.com/)
+- [swagger-typescript-api](https://github.com/acacode/swagger-typescript-api)
+- [Testcontainers](https://testcontainers.com/)
+- [Playwright](https://playwright.dev/)
+- [Fontsource](https://fontsource.org/)
+- [Lighthouse](https://developer.chrome.com/docs/lighthouse/)
+- [Nager.Date](https://date.nager.at/) (public holidays API)
+- [Render](https://render.com/docs) and [Neon](https://neon.com/docs)
 
 
 

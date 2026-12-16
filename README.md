@@ -23,7 +23,7 @@ The balance follows the Danish Holiday Act (ferieloven) and the 6th holiday week
 9. [Sustainability](#sustainability)
 10. [Further work](#further-work)
 11. [AI disclosure](#ai-disclosure)
-12. [References](#References)
+12. [References](#references)
 
 ## The case
 Business Esbjerg is a business development council for the Esbjerg area. Like all Danish companies, it must follow the Danish Holiday Act (ferieloven). It also gives its employees a 6th holiday week.
@@ -175,11 +175,11 @@ docker compose up -d
 
 ### Test users
 
-| Role         | Username | Password |
-|--------------|----------|----------|
-| Employee     | ...      | ...      |
-| Accounting   | ...      | ...      |
-| System owner | ...      | ...      |
+| Role | Email | Password (local) | Password (deployed) |
+|---|---|---|---|
+| Employee | `employee@businessesbjerg.com` | `test123` | ... |
+| Accounting | `accounting@businessesbjerg.com` | `test123` | ... |
+| System owner | `owner@businessesbjerg.com` | `test123` | ... |
 
 ## Holiday rules
 An employee has two holiday accounts that can never be mixed:
@@ -203,7 +203,7 @@ These numbers are not in the code. They are stored as holiday rules in the datab
 ## Authentication and authorization
 
 ### Logging in
-Users log in with their work email and password on the login page. The client sends them to `POST /api/auth/login`. Then the server looks up the user and checks the password against the stored hash (passwords are never stored in plain text). If the password matches, the server returns a **JWT** (JSON Web Token). Passwords are hashed with ASP.NET Core's `PasswordHasher`, which uses PBKDF2 with HMAC-SHA512, 100,000 iterations and a random salt for each password. Because of the salt, two users with the same password still get different hashes.
+Users log in with their work email and password on the login page (`@businessesbjerg.com`, other domains are refused when an account is created). The client sends them to `POST /api/auth/login`. Then the server looks up the user and checks the password against the stored hash (passwords are never stored in plain text). If the password matches, the server returns a **JWT** (JSON Web Token). Passwords are hashed with ASP.NET Core's `PasswordHasher`, which uses PBKDF2 with HMAC-SHA512, 100,000 iterations and a random salt for each password. Because of the salt, two users with the same password still get different hashes.
 The token is signed with a secret key (HMAC SHA-256) and is valid for 30 minutes. 
 It contains:
 
@@ -219,14 +219,12 @@ The client keeps the token in `sessionStorage` and sends it as `Authorization: B
 
 **Why `sessionStorage`?** The client sends the JWT in the `Authorization` header instead of using cookies. That has one big advantage: the browser never sends the token by itself, so CSRF attacks are not possible. The downside is that JavaScript can read the token, so an XSS bug could steal it. We limit this risk because React escapes everything it shows (we never use `dangerouslySetInnerHTML`), the token only lives for 30 minutes, and `sessionStorage` is cleared when the tab is closed (unlike `localStorage`). 
 
-
 ### Roles
 | Role | Can do |
 |---|---|
 | **Employee** | See their own balance and month-by-month ledger, request holiday (whole or part of a day), cancel pending requests, ask to cancel approved holiday, ask to transfer unused holiday, see their work schedule and the team calendar |
 | **Accounting** | Approve or deny holiday, cancellation and transfer requests, see all employees, their schedules and ledgers, add work schedule periods, and see the holiday liability and the team calendar |
-| **System owner** | Create user accounts, see all employees and add work schedule periods, manage company days off and change the holiday rules |
-
+| **System owner** | Create user accounts, see all employees and add work schedule periods, manage public holidays and company days off, and change the holiday rules or apply a preset |
 There can only be **one accountant and one system owner**. A unique index in the database enforces this. If the system owner tries to create a second accountant, the API returns a clear 409 error instead of crashing. The system owner account is created automatically when the server starts, and the API cannot create another one.
 
 ### How access is checked
@@ -386,12 +384,6 @@ The **Stories** view on the same day shows how far each user story was:
 
 ### GitHub Project board final:
 screenshot (todo)
-
-### Progress over time
-
-We did not use this chart to plan, but it shows that the total kept growing as we split stories into new sub-issues.
-
-Todo: Screenshort burn-up chart from Insights (take it on hand-in day)
 
 ## Sustainability 
 We improved our website's performance by making it faster and reducing the amount of data it uses, which also helps reduce energy use. We used Lighthouse to compare the website before and after our improvements. 

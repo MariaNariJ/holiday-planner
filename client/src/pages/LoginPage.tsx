@@ -90,8 +90,6 @@ export default function LoginPage() {
                 </button>
 
                 <button type="submit" className={styles.submit}>Sign in</button>
-
-                <p className={styles.hint}>Accounts are created by accounting. Contact them if you can't sign in.</p>
             </form>
         </div>
     )

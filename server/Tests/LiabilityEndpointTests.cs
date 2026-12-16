@@ -146,7 +146,7 @@ public class LiabilityEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixtu
             values (@id, @email, 'not-a-real-hash', 'Admin Person', 'system_owner', '2026-09-01')
             """, connection);
         command.Parameters.AddWithValue("id", id);
-        command.Parameters.AddWithValue("email", $"{id}@test.dk");
+        command.Parameters.AddWithValue("email", $"{id}@businessesbjerg.com");
         await command.ExecuteNonQueryAsync();
         return id;
     }
@@ -161,7 +161,7 @@ public class LiabilityEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixtu
         var response = await owner.PostAsJsonAsync("/api/users", new
         {
             fullName = "Liability Person",
-            email = $"{Guid.NewGuid()}@test.dk",
+            email = $"{Guid.NewGuid()}@businessesbjerg.com",
             role,
             employmentStart = "2026-09-01",
             temporaryPassword = "long-enough-pw",

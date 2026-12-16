@@ -5,7 +5,7 @@ import { dayHours, defaultSchedule, validateEmployee, weeklyHours } from '../uti
 // A valid employee; each test changes one field to check one rule
 const valid: NewEmployee = {
     fullName: 'Søren Sørensen',
-    email: 'soren@test.dk',
+    email: 'soren@businessesbjerg.com',
     role: 'employee',
     employmentStart: '2025-08-01',
     schedule: defaultSchedule,
@@ -56,6 +56,11 @@ describe('validateEmployee', () => {
 
     test('a password of 12 characters is long enough', () => {
         expect(validateEmployee({ ...valid, temporaryPassword: 'a'.repeat(12) }).temporaryPassword).toBeUndefined()
+    })
+    test('an incorrect company domain is rejected', () => {
+        expect(validateEmployee({
+            ...valid, email: 'soren@example.com'
+        }).email).toBeDefined()
     })
 })
 

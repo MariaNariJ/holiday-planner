@@ -66,8 +66,10 @@ export function validateEmployee(input: NewEmployee): EmployeeErrors {
     if (input.fullName.trim() === '') {
         errors.fullName = 'Enter a name.'
     }
-    if (!emailPattern.test(input.email.trim())) {
-        errors.email = 'Enter a valid email, like name@company.dk.'
+    const email = input.email.trim().toLowerCase()
+
+    if (!emailPattern.test(email) || !email.endsWith('@businessesbjerg.com')) {
+        errors.email = 'Enter a valid @businessesbjerg.com email.'
     }
     if (input.employmentStart === '') {
         errors.employmentStart = 'Choose a start date.'

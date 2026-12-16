@@ -62,7 +62,7 @@ export default function LoginPage() {
                         className={styles.input}
                         type="email"
                         autoComplete="username"
-                        placeholder="name@businessesbjerg.dk"
+                        placeholder="name@businessesbjerg.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                     />

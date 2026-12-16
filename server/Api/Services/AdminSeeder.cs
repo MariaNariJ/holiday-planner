@@ -24,7 +24,7 @@ public static class AdminSeeder
             return;
         }
 
-        var exists = await db.Users.AnyAsync(u => u.Email == email);
+        var exists = await db.Users.AnyAsync(u => u.Role == "system_owner");
 
         if (exists)
             return;

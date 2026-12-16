@@ -55,6 +55,11 @@ public class UsersController(AppDataConnection db, PasswordService passwordServi
             return Problem(title: "Invalid user.", detail: string.Join(" ", errors), statusCode: 400);
 
         var email = input.Email.Trim().ToLowerInvariant();
+        if (!email.EndsWith("@businessesbjerg.com"))
+            return Problem(
+                title: "Invalid email domain.",
+                detail: "Email must end with @businessesbjerg.com.",
+                statusCode: 400);
         if (await db.Users.AnyAsync(u => u.Email == email))
             return Problem(title: "Email already used.", detail: "A user with this email already exists.", statusCode: 409);
 

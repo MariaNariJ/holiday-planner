@@ -2,7 +2,7 @@
 import { login } from './helpers'
 
 test('an employee cannot request a transfer when transfers are disabled', async ({ page }) => {
-    await login(page, 'employee@test.dk')
+    await login(page, 'employee@businessesbjerg.com')
 
     const card = page.locator('details', { hasText: 'Transfer holiday to next year' })
     await card.getByText('Transfer holiday to next year').click()
@@ -14,7 +14,7 @@ test('an employee cannot request a transfer when transfers are disabled', async 
 })
 
 test('accounting can filter the requests page to transfers', async ({ page }) => {
-    await login(page, 'accounting@test.dk')
+    await login(page, 'accounting@businessesbjerg.com')
 
     await page.getByRole('link', { name: 'Requests' }).click()
     await page.getByRole('button', { name: /Transfers/ }).click()

@@ -1,10 +1,10 @@
 ﻿-- Test users (fixed ids, so tests and other rows can point to them)
 INSERT INTO users (id, email, password_hash, full_name, role, employment_start)
-VALUES ('11111111-1111-1111-1111-111111111111', 'employee@test.dk', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Emma Employee', 'employee',
+VALUES ('11111111-1111-1111-1111-111111111111', 'employee@businessesbjerg.com', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Emma Employee', 'employee',
         '2024-01-01'),
-       ('22222222-2222-2222-2222-222222222222', 'accounting@test.dk', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Anders Accounting', 'accounting',
+       ('22222222-2222-2222-2222-222222222222', 'accounting@businessesbjerg.com', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Anders Accounting', 'accounting',
         '2020-01-01'),
-       ('33333333-3333-3333-3333-333333333333', 'owner@test.dk', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Olivia Owner', 'system_owner',
+       ('33333333-3333-3333-3333-333333333333', 'owner@businessesbjerg.com', 'AQAAAAIAAYagAAAAEMRCtKSrf/JIxmCtV3ZuT6PGgFGW4pE8nS8M85+MFVT143mXHtQqSkZeehGsZo4CYQ==', 'Olivia Owner', 'system_owner',
         '2020-01-01');
 
 -- Test requests for Emma, decided on different dates so the Handled list shows the sort order

@@ -22,7 +22,7 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     private static object NewUser(string? email = null, string role = "employee", object? schedule = null) => new
     {
         fullName = "Test Person",
-        email = email ?? $"{Guid.NewGuid()}@test.dk",
+        email = email ?? $"{Guid.NewGuid()}@businessesbjerg.com",
         role,
         employmentStart = "2026-01-05",
         temporaryPassword = "long-enough-pw",
@@ -67,7 +67,7 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     public async Task The_new_user_can_log_in_with_the_temporary_password()
     {
         using var owner = fixture.CreateAuthenticatedClient("system_owner");
-        var email = $"{Guid.NewGuid()}@test.dk";
+        var email = $"{Guid.NewGuid()}@businessesbjerg.com";
         await owner.PostAsJsonAsync("/api/users", NewUser(email));
 
         using var anonymous = fixture.Factory.CreateClient();
@@ -81,7 +81,7 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     public async Task A_new_user_must_change_the_temporary_password()
     {
         using var owner = fixture.CreateAuthenticatedClient("system_owner");
-        var email = $"{Guid.NewGuid()}@test.dk";
+        var email = $"{Guid.NewGuid()}@businessesbjerg.com";
         await owner.PostAsJsonAsync("/api/users", NewUser(email));
 
         using var anonymous = fixture.Factory.CreateClient();
@@ -95,7 +95,7 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     public async Task An_email_that_is_already_used_gives_409_even_with_other_capitals()
     {
         using var client = fixture.CreateAuthenticatedClient("system_owner");
-        var email = $"{Guid.NewGuid()}@test.dk";
+        var email = $"{Guid.NewGuid()}@businessesbjerg.com";
         await client.PostAsJsonAsync("/api/users", NewUser(email));
 
         var response = await client.PostAsJsonAsync("/api/users", NewUser(email.ToUpperInvariant()));
@@ -130,7 +130,7 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     public async Task An_invalid_schedule_gives_400_and_no_user_is_created()
     {
         using var client = fixture.CreateAuthenticatedClient("system_owner");
-        var email = $"{Guid.NewGuid()}@test.dk";
+        var email = $"{Guid.NewGuid()}@businessesbjerg.com";
         var schedule = new { monday = new { from = "15:30", to = "08:00" } };
 
         var response = await client.PostAsJsonAsync("/api/users", NewUser(email, schedule: schedule));
@@ -177,7 +177,7 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     {
         await InsertSystemOwnerAsync();
         using var owner = fixture.CreateAuthenticatedClient("system_owner");
-        var email = $"{Guid.NewGuid()}@test.dk";
+        var email = $"{Guid.NewGuid()}@businessesbjerg.com";
         await owner.PostAsJsonAsync("/api/users", NewUser(email));
         using var accounting = fixture.CreateAuthenticatedClient("accounting");
 
@@ -205,8 +205,22 @@ public class UsersEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture>
         await using var command = new NpgsqlCommand(
             """
             insert into users (email, password_hash, full_name, role, employment_start)
-            values ('owner-test@test.dk', 'not-a-real-hash', 'Test Owner', 'system_owner', '2020-01-01')
+            values ('owner-test@businessesbjerg.com', 'not-a-real-hash', 'Test Owner', 'system_owner', '2020-01-01')
             """, connection);
         await command.ExecuteNonQueryAsync();
+    }
+    [Theory]
+    [InlineData("employee@example.com")]
+    [InlineData("employee@businessesbjerg.dk")]
+    public async Task An_invalid_email_domain_is_rejected(string email)
+    {
+        using var client = fixture.CreateAuthenticatedClient("system_owner");
+
+        var response = await client.PostAsJsonAsync(
+            "/api/users", NewUser(email));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Email must end with @businessesbjerg.com",
+            await response.Content.ReadAsStringAsync());
     }
 }

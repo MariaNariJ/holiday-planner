@@ -110,7 +110,7 @@ public class BalanceEndpointTests(ApiFixture fixture) : IClassFixture<ApiFixture
         var response = await owner.PostAsJsonAsync("/api/users", new
         {
             fullName = "Balance Person",
-            email = $"{Guid.NewGuid()}@test.dk",
+            email = $"{Guid.NewGuid()}@businessesbjerg.com",
             role = "employee",
             employmentStart = "2026-09-01",
             temporaryPassword = "long-enough-pw",

@@ -2,7 +2,7 @@
 import { login } from './helpers'
 
 test('accounting sees the holiday liability with a total row', async ({ page }) => {
-    await login(page, 'accounting@test.dk')
+    await login(page, 'accounting@businessesbjerg.com')
 
     await page.getByRole('link', { name: 'Holiday liability' }).click()
 
@@ -11,7 +11,7 @@ test('accounting sees the holiday liability with a total row', async ({ page }) 
 })
 
 test('an employee cannot open the page', async ({ page }) => {
-    await login(page, 'employee@test.dk')
+    await login(page, 'employee@businessesbjerg.com')
 
     await page.goto('/liability')
 

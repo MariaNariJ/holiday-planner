@@ -23,7 +23,7 @@ The balance follows the Danish Holiday Act (ferieloven) and the 6th holiday week
 9. [Sustainability](#sustainability)
 10. [Further work](#further-work)
 11. [AI disclosure](#ai-disclosure)
-12. [References](#References)
+12. [References](#references)
 
 ## The case
 Business Esbjerg is a business development council for the Esbjerg area. Like all Danish companies, it must follow the Danish Holiday Act (ferieloven). It also gives its employees a 6th holiday week.
@@ -47,7 +47,7 @@ Business Esbjerg is a business development council for the Esbjerg area. Like al
 | API documentation | Swagger (NSwag) | Living documentation of every endpoint |
 | Database | PostgreSQL 17 | Stores everything. The schema lives in `db/schema.sql` |
 | Data access | linq2db and Npgsql | Talks to the database |
-| Login | JWT | Controllers use `[Authorize]`. Restricted endpoints are limited to accounting and system owner |
+| Login | JWT | Controllers use `[Authorize]`, and restricted endpoints also check the role |
 
 ### Frontend
 
@@ -60,6 +60,7 @@ Business Esbjerg is a business development council for the Esbjerg area. Like al
 | Styling | CSS Modules | Each page and component has its own CSS file, so class names never clash |
 | Fonts | Fontsource | The fonts are part of the build instead of loaded from Google (see [Sustainability](#sustainability)) |
 | Quality | oxlint, bun test and Playwright | Lint, unit tests and end-to-end tests |
+
 ### Architecture
 The server is split into three .NET projects inside `server/`, so the HTTP handling, the holiday rules and the database access are kept apart.
 
@@ -99,6 +100,7 @@ Everything is registered in `server/Api/Program.cs`, and every class gets what i
 |---|---|---|
 | `Scoped` | `AppDataConnection`, `BalanceService`, `JwtService`, `PasswordService` | A new instance for each HTTP request, so each request gets its own database connection |
 | HTTP client | `NagerDateClient` | Registered with `AddHttpClient`, so .NET reuses the network connections |
+
 ### Database tables
 `users`, `work_schedules`, `holiday_requests`, `cancellation_requests`, `transfer_requests`, `holiday_rules`, `public_holidays`. The schema is in `db/schema.sql`.
 
@@ -175,11 +177,11 @@ docker compose up -d
 
 ### Test users
 
-| Role         | Username | Password |
-|--------------|----------|----------|
-| Employee     | ...      | ...      |
-| Accounting   | ...      | ...      |
-| System owner | ...      | ...      |
+| Role | Email | Password (local) | Password (deployed) |
+|---|---|---|---|
+| Employee | `employee@businessesbjerg.com` | `test123` | `Weshouldstop55` |
+| Accounting | `accounting@businessesbjerg.com` | `test123` | `Weneedtostop55` |
+| System owner | `owner@businessesbjerg.com` | `test123` | `Wehavetostop55` |
 
 ## Holiday rules
 An employee has two holiday accounts that can never be mixed:
@@ -200,10 +202,11 @@ The balance is kept in hours. A day off costs the hours of that day in the emplo
 - No overlap with the employee's other holiday
 
 These numbers are not in the code. They are stored as holiday rules in the database, each with a start date, and the server looks up the value that applies on the date it calculates. The system owner can change them on the Holiday rules page or apply a preset. A new value only applies from its start date, so holiday that is already earned is never calculated again.
+
 ## Authentication and authorization
 
 ### Logging in
-Users log in with their work email and password on the login page. The client sends them to `POST /api/auth/login`. Then the server looks up the user and checks the password against the stored hash (passwords are never stored in plain text). If the password matches, the server returns a **JWT** (JSON Web Token). Passwords are hashed with ASP.NET Core's `PasswordHasher`, which uses PBKDF2 with HMAC-SHA512, 100,000 iterations and a random salt for each password. Because of the salt, two users with the same password still get different hashes.
+Users log in with their work email and password on the login page (`@businessesbjerg.com`, other domains are refused when an account is created). The client sends them to `POST /api/auth/login`. Then the server looks up the user and checks the password against the stored hash (passwords are never stored in plain text). If the password matches, the server returns a **JWT** (JSON Web Token). Passwords are hashed with ASP.NET Core's `PasswordHasher`, which uses PBKDF2 with HMAC-SHA512, 100,000 iterations and a random salt for each password. Because of the salt, two users with the same password still get different hashes.
 The token is signed with a secret key (HMAC SHA-256) and is valid for 30 minutes. 
 It contains:
 
@@ -219,13 +222,12 @@ The client keeps the token in `sessionStorage` and sends it as `Authorization: B
 
 **Why `sessionStorage`?** The client sends the JWT in the `Authorization` header instead of using cookies. That has one big advantage: the browser never sends the token by itself, so CSRF attacks are not possible. The downside is that JavaScript can read the token, so an XSS bug could steal it. We limit this risk because React escapes everything it shows (we never use `dangerouslySetInnerHTML`), the token only lives for 30 minutes, and `sessionStorage` is cleared when the tab is closed (unlike `localStorage`). 
 
-
 ### Roles
 | Role | Can do |
 |---|---|
 | **Employee** | See their own balance and month-by-month ledger, request holiday (whole or part of a day), cancel pending requests, ask to cancel approved holiday, ask to transfer unused holiday, see their work schedule and the team calendar |
 | **Accounting** | Approve or deny holiday, cancellation and transfer requests, see all employees, their schedules and ledgers, add work schedule periods, and see the holiday liability and the team calendar |
-| **System owner** | Create user accounts, see all employees and add work schedule periods, manage company days off and change the holiday rules |
+| **System owner** | Create user accounts, see all employees and add work schedule periods, manage public holidays and company days off, and change the holiday rules or apply a preset |
 
 There can only be **one accountant and one system owner**. A unique index in the database enforces this. If the system owner tries to create a second accountant, the API returns a clear 409 error instead of crashing. The system owner account is created automatically when the server starts, and the API cannot create another one.
 
@@ -234,6 +236,19 @@ Access is checked **on the server**. Every endpoint except logging in and the da
 
 - No token or an expired token -> **401 Unauthorized**
 - A valid token but the wrong role -> **403 Forbidden**
+
+The table below shows how the roles above are enforced on the server, endpoint by endpoint:
+
+| Endpoints | Who can use them |
+|---|---|
+| `POST /api/auth/login`, `GET /api/health/db` | Everyone, also without a token |
+| `/api/auth/me`, `/api/auth/change-password` | Any logged-in user |
+| `GET /api/me/balance`, `GET /api/me/ledger`, `GET /api/me/work-schedules`, `GET /api/holiday-requests/mine`, `GET /api/transfer-requests/mine` | Any logged-in user, **only their own data** |
+| `GET /api/team-calendar`, `GET /api/holiday-rules`, `GET /api/public-holidays` | Any logged-in user (read only) |
+| `POST /api/holiday-requests`, `POST /api/holiday-requests/{id}/cancel`, `POST /api/holiday-requests/{id}/cancellation-request`, `POST /api/transfer-requests` | Employee, **only their own requests** |
+| `GET /api/users`, `/api/users/{id}/balance`, `/api/users/{id}/ledger`, `/api/users/{id}/work-schedules`, `/api/liability` | Accounting and system owner |
+| `/api/approvals/...`, `/api/cancellation-requests/...`, `GET /api/transfer-requests`, approving and denying transfer requests | Accounting |
+| `POST /api/users`, `POST /api/holiday-rules`, `POST /api/holiday-rules/preset`, `POST` and `DELETE /api/public-holidays/...` | System owner |
 
 The client also hides links and pages that a role cannot use (`RequireRole` sends the user to their own start page), this is there only for a nicer experience. Even if someone calls the API directly, the server refuses.
 
@@ -260,7 +275,7 @@ The JWT key, the database connection string and the system owner's start passwor
 The server refuses to start if the JWT key or the connection string is missing.
 
 ### Tests for access control
-- `AuthorizationTests`: the approvals endpoint with each kind of caller: no token gives 401, an employee and the system owner get 403, and accounting gets 200. This shows the difference between "not logged in" and "logged in with the wrong role".
+- `AuthorizationTests`: the approvals endpoint with each kind of caller: no token gives 401, an employee and the system owner get 403, and accounting gets 200. This shows the difference between "not logged in" and "logged in with the wrong role".  It also checks that accounting and the system owner get 403 when they try to send a holiday request.
 - `AuthTests`: logging in with a right and wrong password, the name in the token, that new users are blocked everywhere except `/api/auth`, the three ways a new password can be refused, and that changing it unlocks the user and the old password stops working.
 - `UsersEndpointTests`: only the system owner can create users (401 without a token, 403 for other roles), an account created by the system owner must change its password, a second accountant gives 409, and a system owner cannot be created through the API.
 - Own data only: `BalanceEndpointTests` and `LedgerEndpointTests` check that an employee cannot see someone else's balance or ledger, `CancellationRequestTests` that another employee's holiday gives 404, and `WorkSchedulesEndpointTests` that `/me` never returns another user's periods.
@@ -277,11 +292,9 @@ The server refuses to start if the JWT key or the connection string is missing.
 ### What works
 - Login with different roles (employee, accounting, system owner). New users choose their own password the first time they log in.
 - **Employees:** Can see their balance week 1-5 and the 6th week at any date, a month by month ledger and own work schedule (but not change it), request full or partial days off with an optional comment, cancel pending requests, ask to cancel approved holiday, and ask to transfer unused holiday.
-
 - **Team calendar:** Everyone can see who is away, month by month.
 - **Accounting:** Can manage all requests with a filter for holiday, cancellations and transfers, and also see which ones are still pending and handled. Can also view each employee's ledger on any date, their work schedule periods including possible to add a new period, the holiday liability for each employee and the whole company, and the team calendar.
 - **System owner:** Can create employees and set their work schedule, manage public holidays and company days off, and change the holiday rules with a start date, either one at a time or by applying a ready-made preset.
-- The client and API are deployed on Render, and the database on Neon
 - **Work schedule changes:** When an employee's schedule changes, the remaining holiday keeps the same number of days, and only the hours are calculated again with the new day length.
 - **Deployment:** the client and API are deployed on Render, and the database on Neon.
 
@@ -305,6 +318,7 @@ So for us it made most sense to build the features first and write the tests onc
 The other reason is that we also made changes ourselves when testing features and reviewing each other's work. We often found better ways to do things and changed both code and design, so because of this, writing tests first would mean changing them lots of times. 
 
 When we ran into a bug, we also added a test to make sure it wouldn't happen again. For example we added `DanishDateTests` after figuring out that "today" was calculated in UTC instead of Danish time. It didn't matter until we built the transfer feature, where the date determines whether a request is accepted.
+In the last week we did the same for two more bugs: an employee could request the same days twice, and several transfer requests could together go over the 5-day limit.
 
 ### Backend
 
@@ -344,10 +358,10 @@ Before approving a pull request, the reviewer tests the changes in the browser b
 | E2E tests | `bun run test:e2e` | `client` | The database and API running, and `E2E_PASSWORD` set |
 
 ## Way of working
-For mangaging this exam project we planned and tracked it on a GitHub Project board, it's linked to the repository's issues and pull requests. 
+For managing this exam project we planned and tracked it on a GitHub Project board, it's linked to the repository's issues and pull requests. 
 This approach helped us to see the overall progress and who was working on what.
 
-### From userstory to merged code
+### From user story to merged code
 1. **User story**: Each feature from the case starts as a user story issue, with acceptance criteria.
 2. **Sub-issues**: The story is split into smaller tasks (for example backend and frontend). The story card shows how many sub-issues are done as a progress bar.
 3. **Branch**: Each task gets its own branch from `main`.
@@ -357,6 +371,7 @@ This approach helped us to see the overall progress and who was working on what.
 7. **Merge**: The issue closes automatically and the card moves to Done.
 
 We decided to keep all the branches after merging instead of deleting them. Together with the pull requests, they show how the project was built and which work belong to which issue. 
+
 ### The board
 
 | Column | Meaning |
@@ -385,13 +400,13 @@ The **Stories** view on the same day shows how far each user story was:
 ![Stories view halfway](docs/images/stories-halfway.png)
 
 ### GitHub Project board final:
-screenshot (todo)
+(16 December 2026)
 
-### Progress over time
+![Project board final](docs/images/board-end.png)
 
-We did not use this chart to plan, but it shows that the total kept growing as we split stories into new sub-issues.
+The **Stories** view on the same day shows that every user story is done:
 
-Todo: Screenshort burn-up chart from Insights (take it on hand-in day)
+![Stories view final](docs/images/stories-done.png)
 
 ## Sustainability 
 We improved our website's performance by making it faster and reducing the amount of data it uses, which also helps reduce energy use. We used Lighthouse to compare the website before and after our improvements. 
@@ -417,12 +432,14 @@ Measured on the deployed client, desktop, in an incognito window (no browser ext
 
 ![Lighthouse after, My holiday](docs/images/lighthouse-after-my-holiday.png)
 
+All four scores are now 100 on both pages.
+
 ### What we changed
 - **Fonts**: We moved the fonts into our own project using Fontsource. This means that they no longer need to load from another server. We also included the characters we need such as æ, ø, å to keep the files smaller.
-- **SEO**: We added meta discription, a page title and a robots.txt file.
+- **SEO**: We added a meta discription, a page title and a robots.txt file.
 
 ## Further work
-List of things we did not build, but would add or improve if there was more time
+Things we did not build, but would add or improve with more time.
 
 ### Features
 - **Audit log (#63)**: Every important action should be logged in the system with a date and a timestamp, so it's possible to have a record and go back if a decision, balance or request is questioned. 
@@ -435,7 +452,7 @@ List of things we did not build, but would add or improve if there was more time
 
 ### Usability
 - **A large clickable calendar**: For a holiday/absence request choose dates in a big calendar instead of two date fields.
-- **Part of a day in team calendar**: Today when an employee is off for part of a day, it shows they are away the whole day. A half filled square or hover, would show they are only away for some of the day with time from and time to.
+- **Check part-day times in the form**: Show a red check right away when the times are outside the employee's working hours, instead of only after sending.
 - **Danish/English language**: It should be possible to switch the language, in our version it's all in English, but we know majority of the useres would potentially be Danish.
 - **Collapsible sidebar**: The sidebar could be made collapsible, so that users can choose to expand og minimize it when needed. It could also open automatically when hovering over it.  
 
@@ -443,8 +460,7 @@ List of things we did not build, but would add or improve if there was more time
 - **Branch protection on 'main'**: So that GitHub enforces our rule of one approval before merging.
 - **Auto-add to project**: A workflow that adds every new issue and pull request to the board automatically, so that we didn't have to remember it. 
 
-## AI disclosure 
-
+## AI disclosure
 During this project, all three of us used AI. No suggestion was used without being reviewed first, both individually and as a group. Each one was kept, changed or dropped depending on whether it fit the project requirements and the overall structure, and every final decision was ours.
 
 ### AI-generated files
@@ -473,7 +489,8 @@ We used AI for ideas and for advice on wording, language and structure, to impro
 - [Ferieloven (retsinformation.dk)](https://www.retsinformation.dk/eli/lta/2018/60)
 - [KL: Aftale om 6. ferieuge m.m. (05.11, O.24)](https://www.kl.dk/media/kmsa0qnk/ok24-0511-aftale-om-6-ferieuge-mm.pdf?format=noformat)
 - [KL: Aftale om ferie for personale ansat i kommuner (05.12)](https://www.kl.dk/media/ctpbeewk/o18-0512-aftale-om-ferie-for-personale-ansat-i-kommuner-maskinskrevne-underskrifter-1.pdf?format=noformat)
-- The case description and the clarifications from the status meeting on 16 November
+- [Case details (Moodle)](https://moodle.easv.dk/mod/page/view.php?id=398563)
+- [Case clarifications from the status meetings on 16 November (Moodle)](https://moodle.easv.dk/mod/page/view.php?id=402348)
 
 ### Tools and documentation
 - [ASP.NET Core](https://learn.microsoft.com/aspnet/core/)

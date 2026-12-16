@@ -15,9 +15,7 @@ namespace Api.Controllers;
 [Route("api/users/{userId:guid}/work-schedules")]
 public class WorkSchedulesController(AppDataConnection db) : ControllerBase
 {
-    // If the system owner role gets another spelling in #84, change it here.
     private const string SystemOwnerRole = "system_owner";
-    // Who may read and change schedules
     private const string ScheduleRoles = "accounting," + SystemOwnerRole;
 
     // GET api/users/{userId}/work-schedules   (newest period first)

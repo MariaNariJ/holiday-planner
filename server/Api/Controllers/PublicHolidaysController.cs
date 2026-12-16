@@ -53,8 +53,6 @@ public class PublicHolidaysController(AppDataConnection db, NagerDateClient nage
 
         var from = new DateOnly(year, 1, 1);
         var to = new DateOnly(year, 12, 31);
-
-        // Dates we already have in OUR database for this year (public or company)
         var existingDates = (await db.PublicHolidays
                 .Where(h => h.Date >= from && h.Date <= to)
                 .Select(h => h.Date)

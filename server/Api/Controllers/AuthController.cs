@@ -59,7 +59,6 @@ public class AuthController(
         });
     }
     // POST api/auth/change-password
-    // The user proves who they are with the current password and chooses a new one
     [Authorize]
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
@@ -82,8 +81,6 @@ public class AuthController(
 
         user.PasswordHash = passwordService.HashPassword(user, request.NewPassword);
         user.MustChangePassword = false;
-
-        // Only these two columns change
         await db.Users
             .Where(u => u.Id == user.Id)
             .Set(u => u.PasswordHash, user.PasswordHash)

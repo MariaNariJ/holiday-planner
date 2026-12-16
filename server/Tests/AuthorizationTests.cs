@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 namespace Tests;
 
@@ -40,6 +41,19 @@ public class AuthorizationTests(ApiFixture fixture) : IClassFixture<ApiFixture>
         using var client = fixture.CreateAuthenticatedClient("system_owner");
 
         var response = await client.GetAsync("/api/approvals");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+    
+    
+    [Theory]
+    [InlineData("accounting")]
+    [InlineData("system_owner")]
+    public async Task Only_employees_can_send_holiday_requests(string role)
+    {
+        using var client = fixture.CreateAuthenticatedClient(role);
+
+        var response = await client.PostAsJsonAsync("/api/holiday-requests", new { });
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
